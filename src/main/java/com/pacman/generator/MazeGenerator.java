@@ -7,15 +7,15 @@ public class MazeGenerator {
     private int width;
     private int height;
     private UnionFind ufind;
-    private ArrayList<Mur> walls;
+    private ArrayList<Wall> walls;
     private int[] grid;
 
-    private static final int MUR_N = 1;
-    private static final int MUR_S = 2;
-    private static final int MUR_W = 4;
-    private static final int MUR_E = 8;
+    private static final int WALL_N = 1;
+    private static final int WALL_S = 2;
+    private static final int WALL_W = 4;
+    private static final int WALL_E = 8;
 
-    record Mur(int c1, int c2) {}
+    record Wall(int c1, int c2) {}
 
 
     public MazeGenerator(int width, int height) {
@@ -26,7 +26,7 @@ public class MazeGenerator {
         this.grid = new int[width * height];
 
         for (int i = 0; i < width * height; i++) {
-            grid[i] = MUR_N | MUR_S | MUR_W | MUR_E;
+            grid[i] = WALL_N | WALL_S | WALL_W | WALL_E;
         }
 
         prepareGhostHouse();
@@ -34,8 +34,8 @@ public class MazeGenerator {
         for (int i = 0; i < width * height; i++) {
             int column = i % width;
             if (column < (width / 2)) { 
-                if (column < (width / 2 - 1)) walls.add(new Mur(i, i + 1)); 
-                if ((i / width) < (height - 1)) walls.add(new Mur(i, i + width)); 
+                if (column < (width / 2 - 1)) walls.add(new Wall(i, i + 1)); 
+                if ((i / width) < (height - 1)) walls.add(new Wall(i, i + width)); 
             }
         }
         create_maze();
@@ -47,7 +47,7 @@ public class MazeGenerator {
     public void create_maze() {
         Collections.shuffle(walls);
 
-        for (Mur wall : walls) {
+        for (Wall wall : walls) {
             if (isProtectedZone(wall.c1) || isProtectedZone(wall.c2)) continue;
             if (ufind.union(wall.c1, wall.c2)) {
                 delete_wall(wall.c1 / width, wall.c1 % width, wall.c2 / width, wall.c2 % width);
@@ -61,16 +61,16 @@ public class MazeGenerator {
                 for (int c = 0; c < width; c++) {
                     int idx = r * width + c;
                     int wallCount = 0;
-                    if ((grid[idx] & MUR_N) != 0) wallCount++;
-                    if ((grid[idx] & MUR_S) != 0) wallCount++;
-                    if ((grid[idx] & MUR_W) != 0) wallCount++;
-                    if ((grid[idx] & MUR_E) != 0) wallCount++;
+                    if ((grid[idx] & WALL_N) != 0) wallCount++;
+                    if ((grid[idx] & WALL_S) != 0) wallCount++;
+                    if ((grid[idx] & WALL_W) != 0) wallCount++;
+                    if ((grid[idx] & WALL_E) != 0) wallCount++;
 
                     if (wallCount >= 3) {
-                        if (r > 0 && (grid[idx] & MUR_N) != 0) delete_wall(r, c, r - 1, c);
-                        else if (r < height - 1 && (grid[idx] & MUR_S) != 0) delete_wall(r, c, r + 1, c);
-                        else if (c > 0 && (grid[idx] & MUR_W) != 0) delete_wall(r, c, r, c - 1);
-                        else if (c < width - 1 && (grid[idx] & MUR_E) != 0) delete_wall(r, c, r, c + 1);
+                        if (r > 0 && (grid[idx] & WALL_N) != 0) delete_wall(r, c, r - 1, c);
+                        else if (r < height - 1 && (grid[idx] & WALL_S) != 0) delete_wall(r, c, r + 1, c);
+                        else if (c > 0 && (grid[idx] & WALL_W) != 0) delete_wall(r, c, r, c - 1);
+                        else if (c < width - 1 && (grid[idx] & WALL_E) != 0) delete_wall(r, c, r, c + 1);
                         deadEnds = true;
                     }
                 }
@@ -84,19 +84,19 @@ public class MazeGenerator {
 
         if (r1 == r2) {
             if (c1 < c2) {
-                grid[idx1] &= ~MUR_E;
-                grid[idx2] &= ~MUR_W;
+                grid[idx1] &= ~WALL_E;
+                grid[idx2] &= ~WALL_W;
             } else {
-                grid[idx1] &= ~MUR_W;
-                grid[idx2] &= ~MUR_E;
+                grid[idx1] &= ~WALL_W;
+                grid[idx2] &= ~WALL_E;
             }
         } else {
             if (r1 < r2) {
-                grid[idx1] &= ~MUR_S;
-                grid[idx2] &= ~MUR_N;
+                grid[idx1] &= ~WALL_S;
+                grid[idx2] &= ~WALL_N;
             } else {
-                grid[idx1] &= ~MUR_N;
-                grid[idx2] &= ~MUR_S;
+                grid[idx1] &= ~WALL_N;
+                grid[idx2] &= ~WALL_S;
             }
         }
     
@@ -140,9 +140,9 @@ public class MazeGenerator {
                 int val = grid[sourceIdx];
                 int mirroredVal = val;
                 
-                mirroredVal &= ~(MUR_W | MUR_E); 
-                if ((val & MUR_W) != 0) mirroredVal |= MUR_E;
-                if ((val & MUR_E) != 0) mirroredVal |= MUR_W;
+                mirroredVal &= ~(WALL_W | WALL_E); 
+                if ((val & WALL_W) != 0) mirroredVal |= WALL_E;
+                if ((val & WALL_E) != 0) mirroredVal |= WALL_W;
                 
                 grid[targetIdx] = mirroredVal;
             }
@@ -161,13 +161,13 @@ public class MazeGenerator {
                 int idx = r * width + c;
                 int val = grid[idx];
 
-                if (c < width - 1 && (val & MUR_E) == 0) {
+                if (c < width - 1 && (val & WALL_E) == 0) {
                     if (!first) json.append(",\n");
                     json.append("    [").append(idx).append(", ").append(idx + 1).append("]");
                     first = false;
                 }
 
-                if (r < height - 1 && (val & MUR_S) == 0) {
+                if (r < height - 1 && (val & WALL_S) == 0) {
                     if (!first) json.append(",\n");
                     json.append("    [").append(idx).append(", ").append(idx + width).append("]");
                     first = false;
@@ -202,9 +202,9 @@ public class MazeGenerator {
             int val = grid[r * width + c];
 
             rowTop.append("#");
-            rowTop.append((val & MUR_N) != 0 ? "##" : "  ");
+            rowTop.append((val & WALL_N) != 0 ? "##" : "  ");
 
-            rowMid.append((val & MUR_W) != 0 ? "#" : " ");
+            rowMid.append((val & WALL_W) != 0 ? "#" : " ");
             rowMid.append("  ");
         }
         rowTop.append("#");
@@ -244,11 +244,11 @@ public String exportToDot() {
             int idx = r * width + c;
             int val = grid[idx];
 
-            if (c < width - 1 && (val & MUR_E) == 0) {
+            if (c < width - 1 && (val & WALL_E) == 0) {
                 dot.append("  ").append(idx).append(" -- ").append(idx + 1).append(";\n");
             }
             
-            if (r < height - 1 && (val & MUR_S) == 0) {
+            if (r < height - 1 && (val & WALL_S) == 0) {
                 dot.append("  ").append(idx).append(" -- ").append(idx + width).append(";\n");
             }
         }
