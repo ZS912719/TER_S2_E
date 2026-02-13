@@ -1,12 +1,12 @@
-package com.pacman.generator;
+package maze_generator;
 
 import java.util.ArrayList;
 import java.util.Collections;
 
-public class MazeGenerator {
+public class maze_generator {
     private int width;
     private int height;
-    private UnionFind ufind;
+    private unionFind ufind;
     private ArrayList<Mur> walls;
     private int[] grid;
 
@@ -18,10 +18,10 @@ public class MazeGenerator {
     record Mur(int c1, int c2) {}
 
 
-    public MazeGenerator(int width, int height) {
+    public maze_generator(int width, int height) {
         this.width = width;
         this.height = height;
-        this.ufind = new UnionFind(width * height);
+        this.ufind = new unionFind(width * height);
         this.walls = new ArrayList<>();
         this.grid = new int[width * height];
 
