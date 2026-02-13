@@ -30,7 +30,7 @@ public class maze_generator {
         }
         @Override
         public int hashCode() {
-            return u+v;
+           return Integer.hashCode(Math.min(u, v) * 31 + Math.max(u, v));
         }
     }
 
@@ -43,29 +43,47 @@ public class maze_generator {
         this.ufind = new unionFind(width * height);
         this.graphEdges = new java.util.HashSet<>();
         this.allPossibleEdges = new ArrayList<>();
-
+        
         prepareGhostHouse();
 
         for (int r = 0; r < height; r++) {
             for (int c = 0; c < width / 2; c++) {
                 int current = r * width + c;
-                if (c < (width / 2 - 1)) {
-                    allPossibleEdges.add(new Edge(current, current + 1));
+                
+                if (c < (width / 2)) { 
+                    int next = current + 1;
+                    if (!isProtectedZone(current) && !isProtectedZone(next)) {
+                        allPossibleEdges.add(new Edge(current, next));
+                    }
                 }
                 if (r < height - 1) {
-                    allPossibleEdges.add(new Edge(current, current + width));
+                    int below = current + width;
+                    if (!isProtectedZone(current) && !isProtectedZone(below)) {
+                        allPossibleEdges.add(new Edge(current, below));
+                    }
                 }
             }
         }
-        create_maze();
-        applyHorizontalSymmetry();
-        connectSymmetryAxis();
-        ufind.union(width * (height/2), width * (height/2) + 1);
+
+        
+        //create_maze();
+        //applyHorizontalSymmetry();
+        //ensureFullConnectivity();
+        //addEdge(width * (height/2), width * (height/2) + 1);
     }
 
     private void addEdge(int u, int v){
-        graphEdges.add(new Edge(u,v));
-        ufind.union(u,v);
+        if (u<0 || v<0 || u==v) return;
+        int x1 = u % width;
+        int y1 = u / width;
+        int x2 = v % width;
+        int y2 = v / width;
+
+        int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2);
+        if (dist != 1) return; 
+
+        graphEdges.add(new Edge(u, v));
+        ufind.union(u, v);
     }
 
     public void create_maze() {
@@ -83,19 +101,16 @@ public class maze_generator {
     }
 
     private void fillDeadEnds(){
-        boolean changed=true;
-        while (changed) {
-            changed = false;
-            for (int i = 0; i < width * height; i++) {
-                if (isProtectedZone(i)) continue;
-                
-                long degree = getDegree(i);
-                if (degree == 1) { 
-                    addRandomNeighborConnection(i);
-                    changed = true;
-                }
+        for (int r = 0; r < height; r++) {
+        for (int c = 0; c < width / 2; c++) {
+            int i = r * width + c;
+            if (isProtectedZone(i)) continue;
+            
+            if (getDegree(i) == 1) { 
+                addRandomNeighborConnection(i);
             }
         }
+    }
     }
 
     private long getDegree(int node) {
@@ -106,10 +121,22 @@ public class maze_generator {
         int r = node / width;
         int c = node % width;
 
-        if (r > 0 && !graphEdges.contains(new Edge(node, node - width))) {
-            addEdge(node, node - width);
-        } else if (c < width - 1 && !graphEdges.contains(new Edge(node, node + 1))) {
-            addEdge(node, node + 1);
+        List<Integer> neighbors = new ArrayList<>();
+        if (r > 0) neighbors.add(node - width);          
+        if (r < height - 1) neighbors.add(node + width); 
+        if (c > 0) neighbors.add(node - 1);              
+        if (c < width - 1) neighbors.add(node + 1);      
+        
+        Collections.shuffle(neighbors);
+        
+        for (int neighbor : neighbors) {
+            if(!isProtectedZone(neighbor)){
+                Edge potentialEdge = new Edge(node, neighbor);
+                if (!graphEdges.contains(potentialEdge)) {
+                    addEdge(node, neighbor);
+                    return; 
+                }
+            }
         }
     }
 
@@ -117,25 +144,37 @@ public class maze_generator {
         int midY = height / 2;
         int midX = width / 2;
 
-        for (int r = midY - 2; r <= midY; r++) {
-            for (int c = midX - 2; c <= midX; c++) {
+        for (int r = midY - 1; r <= midY; r++) {
+            for (int c = midX - 1; c <= midX+1; c++) {
                 int current = r * width + c;
-                
-            
-                if (c < midX) {
-                    addEdge(current, current+1);
-                }
-                if (r < midY) {
-                    addEdge(current, current+width);
-                }
+                if( c < midX+1 )addEdge(current, current + 1); 
+                if (r < midY) addEdge(current, current + width); 
             }
         }
 
-        for (int c = midX-4; c >=0; c--) {
-            addEdge((midY-1) * width + c, (midY-1) * width + c + 1);
+        int top = midY - 2;
+        int bottom = midY + 1;
+        int left = midX - 2;
+        int right = midX + 2;
+
+        
+        for (int c = left; c < right; c++) {
+            addEdge(top * width + c, top * width + c + 1);
+            addEdge(bottom * width + c, bottom * width + c + 1);
+        }
+      
+        for (int r = top; r < bottom; r++) {
+            addEdge(r * width + left, (r + 1) * width + left);
+            addEdge(r * width + right, (r + 1) * width + right);
+        }
+ 
+        for (int c = left - 1; c >= 0; c--) {
+            addEdge((midY ) * width + c, (midY ) * width + c + 1);
         }
 
-
+        for (int c = right ; c%width != width-1; c++) {
+            addEdge((midY ) * width + c, (midY ) * width + c + 1);
+        }
 
     }
 
@@ -146,7 +185,9 @@ public class maze_generator {
             int vMirror = getMirrorIndex(edge.v);
             mirroredEdges.add(new Edge(uMirror, vMirror));
         }
-        graphEdges.addAll(mirroredEdges);
+        for (Edge edge : mirroredEdges) {
+            addEdge(edge.u, edge.v);
+        }
     }
 
     private int getMirrorIndex(int index) {
@@ -155,15 +196,24 @@ public class maze_generator {
         return r * width + (width - 1 - c);
     }
 
-    private void connectSymmetryAxis(){
-        int midX = width/2-1;
-        List<Integer> rows = new ArrayList<>();
-        for (int r = 0; r < height; r++) rows.add(r);
-        Collections.shuffle(rows);
+    private void ensureFullConnectivity() {
+        int midLeft = (width / 2) - 1;
+        int midRight = width / 2;
 
-        for (int i = 0; i < height/2; i++) {
-            int r = rows.get(i);
-            addEdge(r*width + midX, r*width + midX + 1);
+        for (int r = 0; r < height; r++) {
+            int u = r * width + midLeft;
+            int v = r * width + midRight;
+
+            if (r == (height / 2) - 1) {
+            addEdge(u, v); 
+            continue;
+            }
+            
+            if (!isProtectedZone(u) && !isProtectedZone(v)) {
+                if (ufind.find_root(u) != ufind.find_root(v)) {
+                    addEdge(u, v);
+                }
+            }
         }
     }
 
@@ -189,11 +239,17 @@ public class maze_generator {
         int midY = height / 2;
         int midX = width / 2;
 
-        if (r == midY && c < 3) return true;
+        int top = midY - 3;
+        int bottom = midY + 2;
+        int left = midX - 5;
+        int right = midX + 4;
 
-        if (r >= midY - 2 && r <= midY + 2 && c >= midX - 4 && c <= midX) return true;
-
-        return false;
-    }
+        if (r >= top && r <= bottom && c >= left && c <= right) {
+        return true;
+        }
+    
+        if (r == midY - 1) return true;
+            return false;
+        }
 
 }
