@@ -1,10 +1,10 @@
-package maze_generator;
+package com.pacman.generator;
 
 public class Main {
     public static void main(String[] args) {
         int width = 14;
         int height = 15;
-        maze_generator generator = new maze_generator(width, height);
+        MazeGenerator generator = new MazeGenerator(width, height);
 
  
         generator.printMaze();

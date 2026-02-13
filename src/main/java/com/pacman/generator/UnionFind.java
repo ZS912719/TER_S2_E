@@ -1,11 +1,11 @@
-package maze_generator;
+package com.pacman.generator;
 
 import java.util.ArrayList;
 
-public class unionFind {
+public class UnionFind {
     private ArrayList<Integer> nodes;
     private ArrayList<Integer> rank;
-    public unionFind(int size) {
+    public UnionFind(int size) {
         nodes = new ArrayList<Integer>(size);
         rank = new ArrayList<Integer>(size);
         for (int i = 0; i < size; i++) {
