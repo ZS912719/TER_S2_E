@@ -143,7 +143,11 @@ public class maze_generator {
     private void prepareGhostHouse() {
         int midY = height / 2;
         int midX = width / 2;
-
+        int top = midY - 2;
+        int bottom = midY + 1;
+        int left = midX - 2;
+        int right = midX + 2;
+        
         for (int r = midY - 1; r <= midY; r++) {
             for (int c = midX - 1; c <= midX+1; c++) {
                 int current = r * width + c;
@@ -152,10 +156,7 @@ public class maze_generator {
             }
         }
 
-        int top = midY - 2;
-        int bottom = midY + 1;
-        int left = midX - 2;
-        int right = midX + 2;
+       
 
         
         for (int c = left; c < right; c++) {
@@ -238,11 +239,10 @@ public class maze_generator {
         int c = index % width;
         int midY = height / 2;
         int midX = width / 2;
-
-        int top = midY - 3;
-        int bottom = midY + 2;
-        int left = midX - 5;
-        int right = midX + 4;
+        int top = midY - 2;
+        int bottom = midY + 1;
+        int left = midX - 2;
+        int right = midX + 2;
 
         if (r >= top && r <= bottom && c >= left && c <= right) {
         return true;
