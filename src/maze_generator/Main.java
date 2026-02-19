@@ -14,10 +14,11 @@ public class Main {
 
         String jsonOutput = generator.exportToJson();
         try {
-            Files.writeString(Paths.get("pacman_maze.json"), jsonOutput);
+            Files.writeString(Paths.get("Gallery/pacman_maze.json"), jsonOutput);
         } catch (IOException e) {
             System.err.println("Error: " + e.getMessage());
         }
+
     }
 
     }

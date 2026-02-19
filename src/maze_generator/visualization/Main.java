@@ -1,14 +1,13 @@
 package maze_generator.visualization;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
+
 
 public class Main {
 
     public static void main(String[] args) {
         try {
             // Path
-            String jsonPath = (args.length >= 1) ? args[0] : "Gallery/best_maze.json";
+            String jsonPath = (args.length >= 1) ? args[0] : "Gallery/pacman_maze.json";
 
             // Parser
             MazeData data = MazeJsonParser.parse(jsonPath);
