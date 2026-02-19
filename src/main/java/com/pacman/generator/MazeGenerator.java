@@ -1,150 +1,209 @@
 package com.pacman.generator;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.*;
+import java.util.stream.Collectors;
 
 public class MazeGenerator {
+    @Setter
+    @Getter
     private int width;
+
+    @Getter
     private int height;
+
     private UnionFind ufind;
-    private ArrayList<Wall> walls;
-    private int[] grid;
 
-    private static final int WALL_N = 1;
-    private static final int WALL_S = 2;
-    private static final int WALL_W = 4;
-    private static final int WALL_E = 8;
+    public record Edge(int u, int v) {
 
-    record Wall(int c1, int c2) {}
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Edge edge)) return false;
+            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u);
+        }
 
+        @Override
+        public int hashCode() {
+            return Integer.hashCode(Math.min(u, v) * 31 + Math.max(u, v));
+        }
+    }
+
+    private final Set<Edge> graphEdges;
+
+    private final List<Edge> allPossibleEdges;
 
     public MazeGenerator(int width, int height) {
         this.width = width;
         this.height = height;
         this.ufind = new UnionFind(width * height);
-        this.walls = new ArrayList<>();
-        this.grid = new int[width * height];
-
-        for (int i = 0; i < width * height; i++) {
-            grid[i] = WALL_N | WALL_S | WALL_W | WALL_E;
-        }
+        this.graphEdges = new java.util.HashSet<>();
+        this.allPossibleEdges = new ArrayList<>();
 
         prepareGhostHouse();
 
-        for (int i = 0; i < width * height; i++) {
-            int column = i % width;
-            if (column < (width / 2)) { 
-                if (column < (width / 2 - 1)) walls.add(new Wall(i, i + 1)); 
-                if ((i / width) < (height - 1)) walls.add(new Wall(i, i + width)); 
-            }
-        }
-        create_maze();
-        applyHorizontalSymmetry();
-        connectSymmetryAxis();
-        ufind.union(width * (height/2), width * (height/2) + 1);
-    }
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width / 2; c++) {
+                int current = r * width + c;
 
-    public void create_maze() {
-        Collections.shuffle(walls);
-
-        for (Wall wall : walls) {
-            if (isProtectedZone(wall.c1) || isProtectedZone(wall.c2)) continue;
-            if (ufind.union(wall.c1, wall.c2)) {
-                delete_wall(wall.c1 / width, wall.c1 % width, wall.c2 / width, wall.c2 % width);
-            }
-        }
-
-        boolean deadEnds = true;
-        while (deadEnds) {
-            deadEnds = false;
-            for (int r = 0; r < height; r++) {
-                for (int c = 0; c < width; c++) {
-                    int idx = r * width + c;
-                    int wallCount = 0;
-                    if ((grid[idx] & WALL_N) != 0) wallCount++;
-                    if ((grid[idx] & WALL_S) != 0) wallCount++;
-                    if ((grid[idx] & WALL_W) != 0) wallCount++;
-                    if ((grid[idx] & WALL_E) != 0) wallCount++;
-
-                    if (wallCount >= 3) {
-                        if (r > 0 && (grid[idx] & WALL_N) != 0) delete_wall(r, c, r - 1, c);
-                        else if (r < height - 1 && (grid[idx] & WALL_S) != 0) delete_wall(r, c, r + 1, c);
-                        else if (c > 0 && (grid[idx] & WALL_W) != 0) delete_wall(r, c, r, c - 1);
-                        else if (c < width - 1 && (grid[idx] & WALL_E) != 0) delete_wall(r, c, r, c + 1);
-                        deadEnds = true;
+                if (c < (width / 2)) {
+                    int next = current + 1;
+                    if (!isProtectedZone(current) && !isProtectedZone(next)) {
+                        allPossibleEdges.add(new Edge(current, next));
+                    }
+                }
+                if (r < height - 1) {
+                    int below = current + width;
+                    if (!isProtectedZone(current) && !isProtectedZone(below)) {
+                        allPossibleEdges.add(new Edge(current, below));
                     }
                 }
             }
         }
     }
 
-    public void delete_wall(int r1, int c1, int r2, int c2) {
-        int idx1 = r1 * width + c1;
-        int idx2 = r2 * width + c2;
+    private void addEdge(int u, int v) {
+        if (u < 0 || v < 0 || u == v) return;
+        int x1 = u % width;
+        int y1 = u / width;
+        int x2 = v % width;
+        int y2 = v / width;
 
-        if (r1 == r2) {
-            if (c1 < c2) {
-                grid[idx1] &= ~WALL_E;
-                grid[idx2] &= ~WALL_W;
-            } else {
-                grid[idx1] &= ~WALL_W;
-                grid[idx2] &= ~WALL_E;
-            }
-        } else {
-            if (r1 < r2) {
-                grid[idx1] &= ~WALL_S;
-                grid[idx2] &= ~WALL_N;
-            } else {
-                grid[idx1] &= ~WALL_N;
-                grid[idx2] &= ~WALL_S;
+        int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2);
+        if (dist != 1) return;
+
+        graphEdges.add(new Edge(u, v));
+        ufind.union(u, v);
+    }
+
+    public void create_maze() {
+        Collections.shuffle(allPossibleEdges);
+
+        for (Edge edge : allPossibleEdges) {
+            if (isProtectedZone(edge.u) || isProtectedZone(edge.v)) continue;
+            if (ufind.union(edge.u, edge.v)) {
+                addEdge(edge.u, edge.v);
             }
         }
-    
+
+        fillDeadEnds();
+
+    }
+
+    private void fillDeadEnds() {
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width / 2; c++) {
+                int i = r * width + c;
+                if (isProtectedZone(i)) continue;
+
+                if (getDegree(i) == 1) {
+                    addRandomNeighborConnection(i);
+                }
+            }
+        }
+    }
+
+    private long getDegree(int node) {
+        return graphEdges.stream().filter(e -> e.u == node || e.v == node).count();
+    }
+
+    private void addRandomNeighborConnection(int node) {
+        int r = node / width;
+        int c = node % width;
+
+        List<Integer> neighbors = new ArrayList<>();
+        if (r > 0) neighbors.add(node - width);
+        if (r < height - 1) neighbors.add(node + width);
+        if (c > 0) neighbors.add(node - 1);
+        if (c < width - 1) neighbors.add(node + 1);
+
+        Collections.shuffle(neighbors);
+
+        for (int neighbor : neighbors) {
+            if (!isProtectedZone(neighbor)) {
+                Edge potentialEdge = new Edge(node, neighbor);
+                if (!graphEdges.contains(potentialEdge)) {
+                    addEdge(node, neighbor);
+                    return;
+                }
+            }
+        }
     }
 
     private void prepareGhostHouse() {
         int midY = height / 2;
         int midX = width / 2;
+        int top = midY - 2;
+        int bottom = midY + 1;
+        int left = midX - 2;
+        int right = midX + 2;
 
-        for (int r = midY - 2; r <= midY; r++) {
-            for (int c = midX - 2; c <= midX; c++) {
+        for (int r = midY - 1; r <= midY; r++) {
+            for (int c = midX - 1; c <= midX + 1; c++) {
                 int current = r * width + c;
-                
-            
-                if (c < midX) {
-                    delete_wall(r, c, r, c + 1);
-                    ufind.union(current, r * width + (c + 1));
-                }
-                if (r < midY) {
-                    delete_wall(r, c, r + 1, c);
-                    ufind.union(current, (r + 1) * width + c);
-                }
+                if (c < midX + 1) addEdge(current, current + 1);
+                if (r < midY) addEdge(current, current + width);
             }
         }
 
-        for (int c = midX-4; c >=0; c--) {
-            delete_wall(midY-1, c, midY-1, c + 1);
-            ufind.union((midY-1) * width + c, (midY-1) * width + (c + 1));
+
+        for (int c = left; c < right; c++) {
+            addEdge(top * width + c, top * width + c + 1);
+            addEdge(bottom * width + c, bottom * width + c + 1);
         }
 
+        for (int r = top; r < bottom; r++) {
+            addEdge(r * width + left, (r + 1) * width + left);
+            addEdge(r * width + right, (r + 1) * width + right);
+        }
 
+        for (int c = left - 1; c >= 0; c--) {
+            addEdge((midY) * width + c, (midY) * width + c + 1);
+        }
+
+        for (int c = right; c % width != width - 1; c++) {
+            addEdge((midY) * width + c, (midY) * width + c + 1);
+        }
 
     }
 
     private void applyHorizontalSymmetry() {
+        Set<Edge> mirroredEdges = new HashSet<>();
+        for (Edge edge : graphEdges) {
+            int uMirror = getMirrorIndex(edge.u);
+            int vMirror = getMirrorIndex(edge.v);
+            mirroredEdges.add(new Edge(uMirror, vMirror));
+        }
+        for (Edge edge : mirroredEdges) {
+            addEdge(edge.u, edge.v);
+        }
+    }
+
+    private int getMirrorIndex(int index) {
+        int r = index / width;
+        int c = index % width;
+        return r * width + (width - 1 - c);
+    }
+
+    private void ensureFullConnectivity() {
+        int midLeft = (width / 2) - 1;
+        int midRight = width / 2;
+
         for (int r = 0; r < height; r++) {
-            for (int c = 0; c < width / 2; c++) {
-                int sourceIdx = r * width + c;
-                int targetIdx = r * width + (width - 1 - c);
-                
-                int val = grid[sourceIdx];
-                int mirroredVal = val;
-                
-                mirroredVal &= ~(WALL_W | WALL_E); 
-                if ((val & WALL_W) != 0) mirroredVal |= WALL_E;
-                if ((val & WALL_E) != 0) mirroredVal |= WALL_W;
-                
-                grid[targetIdx] = mirroredVal;
+            int u = r * width + midLeft;
+            int v = r * width + midRight;
+
+            if (r == (height / 2) - 1) {
+                addEdge(u, v);
+                continue;
+            }
+
+            if (!isProtectedZone(u) && !isProtectedZone(v)) {
+                if (ufind.find_root(u) != ufind.find_root(v)) {
+                    addEdge(u, v);
+                }
             }
         }
     }
@@ -155,26 +214,11 @@ public class MazeGenerator {
         json.append("  \"size\": {\"width\": ").append(width).append(", \"height\": ").append(height).append("},\n");
         json.append("  \"edges\": [\n");
 
-        boolean first = true;
-        for (int r = 0; r < height; r++) {
-            for (int c = 0; c < width; c++) {
-                int idx = r * width + c;
-                int val = grid[idx];
+        String edgeData = graphEdges.stream()
+                .map(e -> "    [" + e.u + ", " + e.v + "]")
+                .collect(Collectors.joining(",\n"));
 
-                if (c < width - 1 && (val & WALL_E) == 0) {
-                    if (!first) json.append(",\n");
-                    json.append("    [").append(idx).append(", ").append(idx + 1).append("]");
-                    first = false;
-                }
-
-                if (r < height - 1 && (val & WALL_S) == 0) {
-                    if (!first) json.append(",\n");
-                    json.append("    [").append(idx).append(", ").append(idx + width).append("]");
-                    first = false;
-                }
-            }
-        }
-
+        json.append(edgeData);
         json.append("\n  ]\n");
         json.append("}");
         return json.toString();
@@ -185,76 +229,17 @@ public class MazeGenerator {
         int c = index % width;
         int midY = height / 2;
         int midX = width / 2;
+        int top = midY - 2;
+        int bottom = midY + 1;
+        int left = midX - 2;
+        int right = midX + 2;
 
-        if (r == midY && c < 3) return true;
+        if (r >= top && r <= bottom && c >= left && c <= right) {
+            return true;
+        }
 
-        if (r >= midY - 2 && r <= midY + 2 && c >= midX - 4 && c <= midX) return true;
-
+        if (r == midY - 1) return true;
         return false;
     }
 
-    public void printMaze() {
-    for (int r = 0; r < height; r++) {
-        StringBuilder rowTop = new StringBuilder();
-        StringBuilder rowMid = new StringBuilder();
-
-        for (int c = 0; c < width; c++) {
-            int val = grid[r * width + c];
-
-            rowTop.append("#");
-            rowTop.append((val & WALL_N) != 0 ? "##" : "  ");
-
-            rowMid.append((val & WALL_W) != 0 ? "#" : " ");
-            rowMid.append("  ");
-        }
-        rowTop.append("#");
-        rowMid.append("#");
-
-        System.out.println(rowTop);
-        System.out.println(rowMid);
-    }
-    System.out.println("#".repeat(width * 3 + 1));
-}
-
-private void connectSymmetryAxis() {
-    int midX = width / 2 - 1;
-    ArrayList<Integer> rows = new ArrayList<>();
-    for (int r = 0; r < height; r++) rows.add(r);
-    
-    Collections.shuffle(rows);
-
-    int connections = height / 2; 
-    for (int i = 0; i < connections; i++) {
-        int r = rows.get(i);
-        delete_wall(r, midX, r, midX + 1);
-        ufind.union(r * width + (midX+1), r * width + midX);
-    }
-}
-
-
-public String exportToDot() {
-    StringBuilder dot = new StringBuilder();
-    dot.append("graph Maze {\n");
-    dot.append("  rankdir=LR;\n"); 
-    dot.append("  node [shape=point];\n"); 
-    dot.append("  edge [penwidth=2, color=blue];\n");
-
-    for (int r = 0; r < height; r++) {
-        for (int c = 0; c < width; c++) {
-            int idx = r * width + c;
-            int val = grid[idx];
-
-            if (c < width - 1 && (val & WALL_E) == 0) {
-                dot.append("  ").append(idx).append(" -- ").append(idx + 1).append(";\n");
-            }
-            
-            if (r < height - 1 && (val & WALL_S) == 0) {
-                dot.append("  ").append(idx).append(" -- ").append(idx + width).append(";\n");
-            }
-        }
-    }
-
-    dot.append("}");
-    return dot.toString();
-}
 }
