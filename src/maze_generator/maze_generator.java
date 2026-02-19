@@ -66,10 +66,9 @@ public class maze_generator {
         }
 
         
-        //create_maze();
-        //applyHorizontalSymmetry();
-        //ensureFullConnectivity();
-        //addEdge(width * (height/2), width * (height/2) + 1);
+        create_maze();
+        applyHorizontalSymmetry();
+        ensureFullConnectivity();
     }
 
     private void addEdge(int u, int v){
@@ -239,17 +238,16 @@ public class maze_generator {
         int c = index % width;
         int midY = height / 2;
         int midX = width / 2;
-        int top = midY - 2;
+        int top = midY - 1;
         int bottom = midY + 1;
         int left = midX - 2;
-        int right = midX + 2;
+        int right = midX + 1;
 
-        if (r >= top && r <= bottom && c >= left && c <= right) {
+        if (r > top && r < bottom && c > left && c < right) {
         return true;
         }
-    
-        if (r == midY - 1) return true;
-            return false;
-        }
 
+        return false;
+        
+    }
 }
