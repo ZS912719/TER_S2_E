@@ -50,7 +50,7 @@ public class maze_generator {
             for (int c = 0; c < width / 2; c++) {
                 int current = r * width + c;
                 
-                if (c < (width / 2)) { 
+                if (c < (width / 2)-1) {
                     int next = current + 1;
                     if (!isProtectedZone(current) && !isProtectedZone(next)) {
                         allPossibleEdges.add(new Edge(current, next));
@@ -104,8 +104,8 @@ public class maze_generator {
         for (int c = 0; c < width / 2; c++) {
             int i = r * width + c;
             if (isProtectedZone(i)) continue;
-            
-            if (getDegree(i) == 1) { 
+
+            if (getDegree(i) == 1) {
                 addRandomNeighborConnection(i);
             }
         }
@@ -129,7 +129,7 @@ public class maze_generator {
         Collections.shuffle(neighbors);
         
         for (int neighbor : neighbors) {
-            if(!isProtectedZone(neighbor)){
+            if(!isProtectedZone(neighbor)&& !isProtectedZone(node)){
                 Edge potentialEdge = new Edge(node, neighbor);
                 if (!graphEdges.contains(potentialEdge)) {
                     addEdge(node, neighbor);
@@ -142,40 +142,37 @@ public class maze_generator {
     private void prepareGhostHouse() {
         int midY = height / 2;
         int midX = width / 2;
-        int top = midY - 2;
-        int bottom = midY + 1;
+        int top = midY - 1;
+        int bottom = midY ;
         int left = midX - 2;
-        int right = midX + 2;
-        
-        for (int r = midY - 1; r <= midY; r++) {
-            for (int c = midX - 1; c <= midX+1; c++) {
+        int right = midX + 1;
+
+        for (int r = top; r <= bottom; r++) {
+            for (int c = left; c <= right; c++) {
                 int current = r * width + c;
-                if( c < midX+1 )addEdge(current, current + 1); 
-                if (r < midY) addEdge(current, current + width); 
+                if (c < right) addEdge(current, current + 1);
+                if (r < bottom) addEdge(current, current + width);
             }
         }
 
-       
+        int ringTop = top - 1;
+        int ringBottom = bottom + 1;
+        int ringLeft = left - 1;
+        int ringRight = right + 1;
 
-        
-        for (int c = left; c < right; c++) {
-            addEdge(top * width + c, top * width + c + 1);
-            addEdge(bottom * width + c, bottom * width + c + 1);
-        }
-      
-        for (int r = top; r < bottom; r++) {
-            addEdge(r * width + left, (r + 1) * width + left);
-            addEdge(r * width + right, (r + 1) * width + right);
-        }
- 
-        for (int c = left - 1; c >= 0; c--) {
-            addEdge((midY ) * width + c, (midY ) * width + c + 1);
-        }
 
-        for (int c = right ; c%width != width-1; c++) {
-            addEdge((midY ) * width + c, (midY ) * width + c + 1);
+        for (int c = ringLeft; c <= ringRight; c++) {
+            if (c < ringRight) {
+                addEdge(ringTop * width + c, ringTop * width + c + 1);
+                addEdge(ringBottom * width + c, ringBottom * width + c + 1);
+            }
         }
-
+        for (int r = ringTop; r <= ringBottom; r++) {
+            if (r < ringBottom) {
+                addEdge(r * width + ringLeft, (r + 1) * width + ringLeft);
+                addEdge(r * width + ringRight, (r + 1) * width + ringRight);
+            }
+        }
     }
 
     private void applyHorizontalSymmetry() {
@@ -204,16 +201,13 @@ public class maze_generator {
             int u = r * width + midLeft;
             int v = r * width + midRight;
 
-            if (r == (height / 2) - 1) {
-            addEdge(u, v); 
-            continue;
+
+            if (isProtectedZone(u) || isProtectedZone(v)) continue;
+
+            if (ufind.find_root(u) != ufind.find_root(v)) {
+                addEdge(u, v);
             }
-            
-            if (!isProtectedZone(u) && !isProtectedZone(v)) {
-                if (ufind.find_root(u) != ufind.find_root(v)) {
-                    addEdge(u, v);
-                }
-            }
+
         }
     }
 
@@ -239,11 +233,11 @@ public class maze_generator {
         int midY = height / 2;
         int midX = width / 2;
         int top = midY - 1;
-        int bottom = midY + 1;
+        int bottom = midY ;
         int left = midX - 2;
         int right = midX + 1;
 
-        if (r > top && r < bottom && c > left && c < right) {
+        if (r >= top && r <= bottom && c >= left && c <= right) {
         return true;
         }
 
