@@ -293,12 +293,11 @@ public class maze_generator {
             }
         }
 
-        int centerY = expandedHeight / 2;
-        int bottomCorridorY = centerY + 1;
-        int bottomLeftId = bottomCorridorY * expandedWidth;
-        int bottomRightId = bottomCorridorY * expandedWidth + (expandedWidth - 1);
+        int corridorY = (expandedHeight / 2) ;
+        int leftWarpId = corridorY * expandedWidth;
+        int rightWarpId = corridorY * expandedWidth + (expandedWidth - 1);
 
-        edgeStrings.add("    [" + bottomLeftId + ", " + bottomRightId + "]");
+        edgeStrings.add("    [" + leftWarpId + ", " + rightWarpId + "]");
 
         json.append(String.join(",\n", edgeStrings));
         json.append("\n  ]\n");
@@ -364,15 +363,13 @@ public class maze_generator {
             isPath[r][tileRingRight] = true;
         }
 
+        int corridorY = tileHouseTop+1;
+
         for (int c = 0; c < tileRingLeft; c++) {
-            isPath[centerY - 1][c] = false;
-            isPath[centerY][c] = true;
-            isPath[centerY + 1][c] = false;
+            isPath[corridorY][c] = true;
         }
         for (int c = tileRingRight + 1; c < expandedWidth; c++) {
-            isPath[centerY - 1][c] = false;
-            isPath[centerY][c] = true;
-            isPath[centerY + 1][c] = false;
+            isPath[corridorY][c] = true;
         }
     }
 }
