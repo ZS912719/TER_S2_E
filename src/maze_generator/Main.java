@@ -6,8 +6,10 @@ import java.nio.file.Paths;
 
 public class Main {
     public static void main(String[] args) {
-        int width = 14;
-        int height = 16;
+        int width = 15;
+        int height = 17;
+        width = (width - 1) / 2;
+        height = (height - 1) / 2;
         maze_generator generator = new maze_generator(width, height);
 
  

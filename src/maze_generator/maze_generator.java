@@ -212,18 +212,79 @@ public class maze_generator {
     }
 
     public String exportToJson() {
+        int expandedWidth = width * 2 + 1;
+        int expandedHeight = height * 2 + 1;
+
+        boolean[][] isPath = new boolean[expandedHeight][expandedWidth];
+
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width; c++) {
+                int node = r * width + c;
+                if (getDegree(node) > 0 || isProtectedZone(node)) {
+                    isPath[r * 2 + 1][c * 2 + 1] = true;
+                }
+            }
+        }
+
+        for (Edge e : graphEdges) {
+            int r1 = e.u / width;
+            int c1 = e.u % width;
+            int r2 = e.v / width;
+            int c2 = e.v % width;
+
+            int tileR = r1 * 2 + 1;
+            int tileC = c1 * 2 + 1;
+
+            if (r1 == r2) {
+                isPath[tileR][Math.min(c1, c2) * 2 + 2] = true;
+            } else if (c1 == c2) {
+                isPath[Math.min(r1, r2) * 2 + 2][tileC] = true;
+            }
+        }
+
         StringBuilder json = new StringBuilder();
         json.append("{\n");
-        json.append("  \"size\": {\"width\": ").append(width).append(", \"height\": ").append(height).append("},\n");
+        json.append("  \"size\": {\"width\": ").append(expandedWidth).append(", \"height\": ").append(expandedHeight).append("},\n");
+        json.append("  \"nodes\": [\n");
+        for (int r = 0; r < expandedHeight; r++) {
+            for (int c = 0; c < expandedWidth; c++) {
+                int nodeId = r * expandedWidth + c;
+                boolean isWall = !isPath[r][c];
+                json.append("    {\"id\": ").append(nodeId)
+                        .append(", \"x\": ").append(c)
+                        .append(", \"y\": ").append(r)
+                        .append(", \"isWall\": ").append(isWall).append("}");
+
+                if (r < expandedHeight - 1 || c < expandedWidth - 1) json.append(",");
+                json.append("\n");
+            }
+        }
+        json.append("  ],\n");
+
         json.append("  \"edges\": [\n");
+        List<String> edgeStrings = new ArrayList<>();
 
-        String edgeData = graphEdges.stream()
-            .map(e -> "    [" + e.u + ", " + e.v + "]")
-            .collect(Collectors.joining(",\n"));
+        for (int r = 0; r < expandedHeight; r++) {
+            for (int c = 0; c < expandedWidth; c++) {
+                if (!isPath[r][c]) continue;
 
-        json.append(edgeData);
+                int currentId = r * expandedWidth + c;
+
+                if (c < expandedWidth - 1 && isPath[r][c + 1]) {
+                    int rightId = r * expandedWidth + (c + 1);
+                    edgeStrings.add("    [" + currentId + ", " + rightId + "]");
+                }
+                if (r < expandedHeight - 1 && isPath[r + 1][c]) {
+                    int downId = (r + 1) * expandedWidth + c;
+                    edgeStrings.add("    [" + currentId + ", " + downId + "]");
+                }
+            }
+        }
+
+        json.append(String.join(",\n", edgeStrings));
         json.append("\n  ]\n");
         json.append("}");
+
         return json.toString();
     }
 
