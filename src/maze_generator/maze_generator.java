@@ -35,15 +35,19 @@ public class maze_generator {
 
     private final Set<Edge> graphEdges;
     private final List<Edge> allPossibleEdges;
-
+    private int ghX, ghY, ghWidth, ghHeight;
     public maze_generator(int width, int height) {
         this.width = width;
         this.height = height;
         this.ufind = new unionFind(width * height);
         this.graphEdges = new java.util.HashSet<>();
         this.allPossibleEdges = new ArrayList<>();
-        
-        prepareGhostHouse();
+
+        this.ghWidth = 3;
+        this.ghHeight = 2;
+        this.ghX = (width - ghWidth) / 2;
+        this.ghY = (height - ghHeight) / 2;
+        //prepareGhostHouse();
 
         for (int r = 0; r < height; r++) {
             for (int c = 0; c < width / 2; c++) {
@@ -141,9 +145,10 @@ public class maze_generator {
     private void prepareGhostHouse() {
         int midY = height / 2;
         int midX = width / 2;
+
         int top = midY - 1;
-        int bottom = midY ;
-        int left = midX - 2;
+        int bottom = midY;
+        int left = midX - 1;
         int right = midX + 1;
 
         for (int r = top; r <= bottom; r++) {
@@ -159,18 +164,23 @@ public class maze_generator {
         int ringLeft = left - 1;
         int ringRight = right + 1;
 
-
-        for (int c = ringLeft; c <= ringRight; c++) {
-            if (c < ringRight) {
-                addEdge(ringTop * width + c, ringTop * width + c + 1);
-                addEdge(ringBottom * width + c, ringBottom * width + c + 1);
-            }
+        for (int c = ringLeft; c < ringRight; c++) {
+            addEdge(ringTop * width + c, ringTop * width + c + 1);
+            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
         }
-        for (int r = ringTop; r <= ringBottom; r++) {
-            if (r < ringBottom) {
-                addEdge(r * width + ringLeft, (r + 1) * width + ringLeft);
-                addEdge(r * width + ringRight, (r + 1) * width + ringRight);
-            }
+        for (int r = ringTop; r < ringBottom; r++) {
+            addEdge(r * width + ringLeft, (r + 1) * width + ringLeft);
+            addEdge(r * width + ringRight, (r + 1) * width + ringRight);
+        }
+
+        for (int c = 0; c < ringLeft; c++) {
+            addEdge(ringTop * width + c, ringTop * width + c + 1);
+            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
+        }
+
+        for (int c = ringRight; c < width - 1; c++) {
+            addEdge(ringTop * width + c, ringTop * width + c + 1);
+            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
         }
     }
 
@@ -199,14 +209,15 @@ public class maze_generator {
         for (int r = 0; r < height; r++) {
             int u = r * width + midLeft;
             int v = r * width + midRight;
-
-
-            if (isProtectedZone(u) || isProtectedZone(v)) continue;
+            if (isProtectedZone(u) || isProtectedZone(v)) {
+                continue;
+            }
 
             if (ufind.find_root(u) != ufind.find_root(v)) {
                 addEdge(u, v);
+            } else if (Math.random() < 0.4) {
+                addEdge(u, v);
             }
-
         }
     }
 
@@ -219,7 +230,7 @@ public class maze_generator {
         for (int r = 0; r < height; r++) {
             for (int c = 0; c < width; c++) {
                 int node = r * width + c;
-                if (getDegree(node) > 0 || isProtectedZone(node)) {
+                if (getDegree(node) > 0) {
                     isPath[r * 2 + 1][c * 2 + 1] = true;
                 }
             }
@@ -240,6 +251,8 @@ public class maze_generator {
                 isPath[Math.min(r1, r2) * 2 + 2][tileC] = true;
             }
         }
+
+        applyTilemapOverride(isPath, expandedWidth, expandedHeight);
 
         StringBuilder json = new StringBuilder();
         json.append("{\n");
@@ -280,6 +293,13 @@ public class maze_generator {
             }
         }
 
+        int centerY = expandedHeight / 2;
+        int bottomCorridorY = centerY + 1;
+        int bottomLeftId = bottomCorridorY * expandedWidth;
+        int bottomRightId = bottomCorridorY * expandedWidth + (expandedWidth - 1);
+
+        edgeStrings.add("    [" + bottomLeftId + ", " + bottomRightId + "]");
+
         json.append(String.join(",\n", edgeStrings));
         json.append("\n  ]\n");
         json.append("}");
@@ -292,16 +312,67 @@ public class maze_generator {
         int c = index % width;
         int midY = height / 2;
         int midX = width / 2;
+
         int top = midY - 1;
-        int bottom = midY ;
+        int bottom = midY;
         int left = midX - 2;
         int right = midX + 1;
 
-        if (r >= top && r <= bottom && c >= left && c <= right) {
-        return true;
+        return (r >= top && r <= bottom && c >= left && c <= right);
+    }
+
+    private void applyTilemapOverride(boolean[][] isPath, int expandedWidth, int expandedHeight) {
+        int centerX = expandedWidth / 2;
+        int centerY = expandedHeight / 2;
+
+        int tileHouseLeft = centerX - 3;
+        int tileHouseRight = centerX + 3;
+        int tileHouseTop = centerY - 1;
+        int tileHouseBottom = centerY + 1;
+
+        int tileWallLeft = tileHouseLeft - 1;
+        int tileWallRight = tileHouseRight + 1;
+        int tileWallTop = tileHouseTop - 1;
+        int tileWallBottom = tileHouseBottom + 1;
+
+        int tileRingLeft = tileWallLeft - 1;
+        int tileRingRight = tileWallRight + 1;
+        int tileRingTop = tileWallTop - 1;
+        int tileRingBottom = tileWallBottom + 1;
+
+        for (int r = tileHouseTop; r <= tileHouseBottom; r++) {
+            for (int c = tileHouseLeft; c <= tileHouseRight; c++) {
+                isPath[r][c] = true;
+            }
         }
 
-        return false;
-        
+        for (int c = tileWallLeft; c <= tileWallRight; c++) {
+            isPath[tileWallTop][c] = false;
+            isPath[tileWallBottom][c] = false;
+        }
+        for (int r = tileWallTop; r <= tileWallBottom; r++) {
+            isPath[r][tileWallLeft] = false;
+            isPath[r][tileWallRight] = false;
+        }
+
+        for (int c = tileRingLeft; c <= tileRingRight; c++) {
+            isPath[tileRingTop][c] = true;
+            isPath[tileRingBottom][c] = true;
+        }
+        for (int r = tileRingTop; r <= tileRingBottom; r++) {
+            isPath[r][tileRingLeft] = true;
+            isPath[r][tileRingRight] = true;
+        }
+
+        for (int c = 0; c < tileRingLeft; c++) {
+            isPath[centerY - 1][c] = false;
+            isPath[centerY][c] = true;
+            isPath[centerY + 1][c] = false;
+        }
+        for (int c = tileRingRight + 1; c < expandedWidth; c++) {
+            isPath[centerY - 1][c] = false;
+            isPath[centerY][c] = true;
+            isPath[centerY + 1][c] = false;
+        }
     }
 }
