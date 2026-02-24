@@ -4,13 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import java.util.HashSet;
 
 public class maze_generator {
-    private int width;
-    private int height;
-    private unionFind ufind;
+    private final int width;
+    private final int height;
+    private final unionFind ufind;
     /*private ArrayList<Mur> walls;
     private int[] grid;
 
