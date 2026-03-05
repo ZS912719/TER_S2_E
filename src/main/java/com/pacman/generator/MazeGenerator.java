@@ -17,12 +17,13 @@ public class MazeGenerator {
     private UnionFind ufind;
 
     public record Edge(int u, int v) {
-
+        //NOTE: u is the start and v is the end? In form of (r * width + c) ?
         @Override
         public boolean equals(Object o) {
+            //TODO: check this function
             if (this == o) return true;
             if (!(o instanceof Edge edge)) return false;
-            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u);
+            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u); //TODO: (request notice) should it be u == o.u && v == o.v etc. ?
         }
 
         @Override
@@ -51,19 +52,22 @@ public class MazeGenerator {
                 if (c < (width / 2)) {
                     int next = current + 1;
                     if (!isProtectedZone(current) && !isProtectedZone(next)) {
-                        allPossibleEdges.add(new Edge(current, next));
+                        allPossibleEdges.add(new Edge(current, next)); //add a horizontal wall if current and next positions are not in ghost house
                     }
                 }
                 if (r < height - 1) {
                     int below = current + width;
                     if (!isProtectedZone(current) && !isProtectedZone(below)) {
-                        allPossibleEdges.add(new Edge(current, below));
+                        allPossibleEdges.add(new Edge(current, below)); //add vertical wall
                     }
                 }
             }
         }
     }
 
+    /*
+    this function adds walls
+     */
     private void addEdge(int u, int v) {
         if (u < 0 || v < 0 || u == v) return;
         int x1 = u % width;
@@ -72,7 +76,7 @@ public class MazeGenerator {
         int y2 = v / width;
 
         int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2);
-        if (dist != 1) return;
+        if (dist != 1) return; // I really think this can be improved
 
         graphEdges.add(new Edge(u, v));
         ufind.union(u, v);
@@ -139,6 +143,7 @@ public class MazeGenerator {
         int bottom = midY + 1;
         int left = midX - 2;
         int right = midX + 2;
+        // this creates a 4*5 rectangle in the center as the ghost house
 
         for (int r = midY - 1; r <= midY; r++) {
             for (int c = midX - 1; c <= midX + 1; c++) {
@@ -224,7 +229,11 @@ public class MazeGenerator {
         return json.toString();
     }
 
+    /*
+    This function is to test if the current position is in the center protected zone (ghost house).
+     */
     private boolean isProtectedZone(int index) {
+        //NOTE: index is (r * width + c) where r starts by 0
         int r = index / width;
         int c = index % width;
         int midY = height / 2;
@@ -238,7 +247,7 @@ public class MazeGenerator {
             return true;
         }
 
-        if (r == midY - 1) return true;
+        if (r == midY - 1) return true; //midY - 1 > top so why bother??
         return false;
     }
 
