@@ -1,4 +1,4 @@
-package maze_generator;
+package com.pacman.generator;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -11,7 +11,7 @@ public class Main {
         int height = 31;
         width = (width - 1) / 2;
         height = (height - 1) / 2;
-        maze_generator generator = new maze_generator(width, height);
+        MazeGenerator generator = new MazeGenerator(width, height);
 
 
 

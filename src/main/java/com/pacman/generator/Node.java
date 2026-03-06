@@ -1,4 +1,4 @@
-package maze_generator;
+package com.pacman.generator;
 import lombok.Getter;
 import lombok.Setter;
 

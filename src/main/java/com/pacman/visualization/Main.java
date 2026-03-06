@@ -1,4 +1,4 @@
-package maze_generator.visualization;
+package com.pacman.visualization;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

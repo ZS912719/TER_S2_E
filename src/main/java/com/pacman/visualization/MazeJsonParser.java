@@ -1,4 +1,4 @@
-package maze_generator.visualization;
+package com.pacman.visualization;
 
 import com.google.gson.*;
 import java.io.FileReader;

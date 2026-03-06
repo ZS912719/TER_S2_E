@@ -1,4 +1,4 @@
-package maze_generator;
+package com.pacman.generator;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
 
-public class maze_generator {
+public class MazeGenerator {
     private final int width;
     private final int height;
     private final List<Node> nodes;
-    private final unionFind ufind;
+    private final UnionFind ufind;
 
     public record Edge(int u, int v){
         @Override
@@ -23,13 +23,13 @@ public class maze_generator {
     private final List<Edge> allPossibleEdges;
 
     private int ghX, ghY, ghWidth, ghHeight;
-    public maze_generator(int width, int height) {
+    public MazeGenerator(int width, int height) {
         this.width = width;
         this.height = height;
         this.nodes = new ArrayList<>(width*height);
 
         setupNodes();
-        this.ufind = new unionFind(this.nodes);
+        this.ufind = new UnionFind(this.nodes);
         this.graphEdges = new java.util.HashSet<>();
         this.allPossibleEdges = new ArrayList<>();
 
