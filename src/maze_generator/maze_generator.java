@@ -9,24 +9,10 @@ import java.util.HashSet;
 public class maze_generator {
     private final int width;
     private final int height;
+    private final List<Node> nodes;
     private final unionFind ufind;
-    /*private ArrayList<Mur> walls;
-    private int[] grid;
 
-    private static final int MUR_N = 1;
-    private static final int MUR_S = 2;
-    private static final int MUR_W = 4;
-    private static final int MUR_E = 8;
-
-    record Mur(int c1, int c2) {}
-*/
     public record Edge(int u, int v){
-        @Override
-        public boolean equals (Object o) {
-            if (this == o) return true;
-            if(!(o instanceof Edge edge)) return false;
-            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u);
-        }
         @Override
         public int hashCode() {
            return Integer.hashCode(Math.min(u, v) * 31 + Math.max(u, v));
@@ -35,14 +21,37 @@ public class maze_generator {
 
     private final Set<Edge> graphEdges;
     private final List<Edge> allPossibleEdges;
+
     private int ghX, ghY, ghWidth, ghHeight;
     public maze_generator(int width, int height) {
         this.width = width;
         this.height = height;
-        this.ufind = new unionFind(width * height);
+        this.nodes = new ArrayList<>(width*height);
+
+        setupNodes();
+        this.ufind = new unionFind(this.nodes);
         this.graphEdges = new java.util.HashSet<>();
         this.allPossibleEdges = new ArrayList<>();
 
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width / 2; c++) {
+                int current = r * width + c;
+
+                if (c < (width / 2) - 1) {
+                    int next = current + 1;
+                    if (!nodes.get(current).isProtected() && !nodes.get(next).isProtected()) {
+                        allPossibleEdges.add(new Edge(current, next));
+                    }
+                }
+                if (r < height - 1) {
+                    int below = current + width;
+                    if (!nodes.get(current).isProtected() && !nodes.get(below).isProtected()) {
+                        allPossibleEdges.add(new Edge(current, below));
+                    }
+                }
+            }
+        }
+        /*
         this.ghWidth = 3;
         this.ghHeight = 2;
         this.ghX = (width - ghWidth) / 2;
@@ -68,10 +77,30 @@ public class maze_generator {
             }
         }
 
-        
+        */
         create_maze();
         applyHorizontalSymmetry();
         ensureFullConnectivity();
+    }
+
+    private void setupNodes() {
+        int midY = height / 2;
+        int midX = width / 2;
+
+        int houseTop = midY - 1;
+        int houseBottom = midY;
+        int houseLeft = midX - 2;
+        int houseRight = midX + 1;
+
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width; c++) {
+                int id = r * width + c;
+
+                boolean protectedZone = (r >= houseTop-1 && r <= houseBottom+2 && c >= houseLeft && c <= houseRight);
+
+                nodes.add(new Node(id,protectedZone));
+            }
+        }
     }
 
     private void addEdge(int u, int v){
@@ -92,7 +121,7 @@ public class maze_generator {
         Collections.shuffle(allPossibleEdges);
 
         for (Edge edge : allPossibleEdges) {
-            if (isProtectedZone(edge.u) || isProtectedZone(edge.v)) continue;
+            if (nodes.get(edge.u()).isProtected() || nodes.get(edge.v()).isProtected()) continue;
             if (ufind.union(edge.u, edge.v)) {
                 addEdge(edge.u, edge.v);
             }
@@ -106,7 +135,7 @@ public class maze_generator {
         for (int r = 0; r < height; r++) {
         for (int c = 0; c < width / 2; c++) {
             int i = r * width + c;
-            if (isProtectedZone(i)) continue;
+            if (nodes.get(i).isProtected()) continue;
 
             if (getDegree(i) == 1) {
                 addRandomNeighborConnection(i);
@@ -132,7 +161,7 @@ public class maze_generator {
         Collections.shuffle(neighbors);
         
         for (int neighbor : neighbors) {
-            if(!isProtectedZone(neighbor)&& !isProtectedZone(node)){
+            if(!nodes.get(neighbor).isProtected()&& !nodes.get(node).isProtected()){
                 Edge potentialEdge = new Edge(node, neighbor);
                 if (!graphEdges.contains(potentialEdge)) {
                     addEdge(node, neighbor);
@@ -209,7 +238,7 @@ public class maze_generator {
         for (int r = 0; r < height; r++) {
             int u = r * width + midLeft;
             int v = r * width + midRight;
-            if (isProtectedZone(u) || isProtectedZone(v)) {
+            if (nodes.get(u).isProtected() || nodes.get(v).isProtected() ) {
                 continue;
             }
 
@@ -224,7 +253,6 @@ public class maze_generator {
     public String exportToJson() {
         int expandedWidth = width * 2 + 1;
         int expandedHeight = height * 2 + 1;
-
         boolean[][] isPath = new boolean[expandedHeight][expandedWidth];
 
         for (int r = 0; r < height; r++) {
@@ -252,12 +280,45 @@ public class maze_generator {
             }
         }
 
-        applyTilemapOverride(isPath, expandedWidth, expandedHeight);
+        int centerX = expandedWidth / 2;
+        int centerY = expandedHeight / 2;
+
+        for (int r = centerY - 1; r <= centerY + 1; r++) {
+            for (int c = centerX - 3; c <= centerX + 3; c++) {
+                isPath[r][c] = true;
+            }
+        }
+
+        for (int c = centerX - 4; c <= centerX + 4; c++) {
+            isPath[centerY - 2][c] = false;
+            isPath[centerY + 2][c] = false;
+        }
+        for (int r = centerY - 2; r <= centerY + 2; r++) {
+            isPath[r][centerX - 4] = false;
+            isPath[r][centerX + 4] = false;
+        }
+
+        for (int c = centerX - 5; c <= centerX + 5; c++) {
+            isPath[centerY - 3][c] = true;
+            isPath[centerY + 3][c] = true;
+        }
+        for (int r = centerY - 3; r <= centerY + 3; r++) {
+            isPath[r][centerX - 5] = true;
+            isPath[r][centerX + 5] = true;
+        }
+
+        for (int c = 0; c < centerX - 5; c++) {
+            isPath[centerY][c] = true;
+        }
+        for (int c = centerX + 6; c < expandedWidth; c++) {
+            isPath[centerY][c] = true;
+        }
 
         StringBuilder json = new StringBuilder();
         json.append("{\n");
         json.append("  \"size\": {\"width\": ").append(expandedWidth).append(", \"height\": ").append(expandedHeight).append("},\n");
         json.append("  \"nodes\": [\n");
+
         for (int r = 0; r < expandedHeight; r++) {
             for (int c = 0; c < expandedWidth; c++) {
                 int nodeId = r * expandedWidth + c;
@@ -293,10 +354,9 @@ public class maze_generator {
             }
         }
 
-        int corridorY = (expandedHeight / 2) ;
+        int corridorY = expandedHeight / 2;
         int leftWarpId = corridorY * expandedWidth;
         int rightWarpId = corridorY * expandedWidth + (expandedWidth - 1);
-
         edgeStrings.add("    [" + leftWarpId + ", " + rightWarpId + "]");
 
         json.append(String.join(",\n", edgeStrings));
@@ -305,7 +365,7 @@ public class maze_generator {
 
         return json.toString();
     }
-
+    /*
     private boolean isProtectedZone(int index) {
         int r = index / width;
         int c = index % width;
@@ -371,5 +431,5 @@ public class maze_generator {
         for (int c = tileRingRight + 1; c < expandedWidth; c++) {
             isPath[corridorY][c] = true;
         }
-    }
+    }*/
 }
