@@ -6,13 +6,10 @@ public class Main {
         int height = 15;
         MazeGenerator generator = new MazeGenerator(width, height);
 
- 
-        generator.printMaze();
-
         String jsonOutput = generator.exportToJson();
         System.out.println(jsonOutput);
 
-        String dotOutput = generator.exportToDot();
+        String dotOutput = generator.exportToJson();
         //System.out.println(dotOutput);
     }
 }
