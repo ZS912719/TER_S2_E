@@ -2,6 +2,10 @@ package com.pacman.generator;
 
 import java.util.List;
 
+/*
+Union-Find is a data structure that manages a collection of disjoint sets,
+providing efficient operations to merge two sets (Union) and determine which set a specific element belongs to (Find).
+ */
 public class UnionFind {
 
     private List<Node> nodes;

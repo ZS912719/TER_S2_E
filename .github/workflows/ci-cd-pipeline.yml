@@ -1,0 +1,84 @@
+name: CI/CD pipeline
+
+# ---------------------------------------------------------
+# Intent: Define triggers for the pipeline.
+# Why: Block bad code on PRs, and deploy only from the main branch.
+# ---------------------------------------------------------
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  # Why: Use the latest Long-Term Support (LTS) version for stability.
+  JAVA_VERSION: '21'
+  DOCKER_IMAGE_NAME: 'maze-generator-api'
+
+jobs:
+  # ==========================================
+  # Changed Block: Stage 1 & 2 - Maven Build and Test
+  # ==========================================
+  build-and-test:
+    name: Build & Test (Maven)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      # Intent: Setup Java environment with built-in Maven caching.
+      # Why: Caching ~/.m2/repository avoids downloading the internet on every run.
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin' # Eclipse Temurin is a solid open-source JDK
+          cache: 'maven'
+
+      # Intent: Run Checkstyle (Linting), Compile, and Execute JUnit tests.
+      # Why: The 'verify' phase includes tests and packaging without installing to local repo.
+      - name: Build and Run Tests
+        run: mvn clean verify -B # -B stands for Batch mode (less log spam)
+
+
+  # ==========================================
+  # Changed Block: Stage 3 & 4 - Dockerize and Deploy
+  # ==========================================
+  dockerize-and-publish:
+    name: Build & Push Docker Image
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # Intent: Re-package the jar quickly (tests are skipped because they passed in the previous job).
+      # Why: We need the .jar artifact for the Docker build context.
+      - name: Package Application (Skip Tests)
+        run: mvn package -DskipTests -B
+
+      # Intent: Secure login to Docker Registry (e.g., Docker Hub).
+      # Why: NO Hardcoded Secrets. Using GitHub Action Secrets.
+      - name: Log in to Docker Registry
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # Intent: Build the container and push it to the registry.
+      - name: Build and Push Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKER_USERNAME }}/${{ env.DOCKER_IMAGE_NAME }}:latest
