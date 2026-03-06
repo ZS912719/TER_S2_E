@@ -1,4 +1,4 @@
-package maze_generator.visualization;
+package com.pacman.visualization;
 
 import java.util.*;
 
@@ -18,7 +18,7 @@ public class MazeAsciiRenderer {
         for (int id = 0; id < width * height; id++) {
             int r = id / width;
             int c = id % width;
-            grid[2 * r + 1][2 * c + 1] = 'o';  // noeud
+            grid[2 * r + 1][2 * c + 1] = 'o';  // node
         }
 
         // edges
