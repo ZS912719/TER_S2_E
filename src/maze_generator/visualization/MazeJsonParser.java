@@ -10,7 +10,6 @@ public class MazeJsonParser {
     public static MazeData parse(String path) throws Exception {
         JsonObject obj = JsonParser.parseReader(new FileReader(path)).getAsJsonObject();
 
-        // --- size ---
         JsonObject size = obj.getAsJsonObject("size");
         if (size == null) {
             throw new IllegalArgumentException("Invalid JSON: missing object 'size'. Expected: {\"size\":{\"width\":..,\"height\":..}, \"edges\":[...] }");

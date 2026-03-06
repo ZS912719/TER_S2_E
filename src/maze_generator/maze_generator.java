@@ -1,16 +1,15 @@
 package maze_generator;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.HashSet;
+import java.util.*;
+
 
 public class maze_generator {
     private final int width;
     private final int height;
     private final List<Node> nodes;
     private final unionFind ufind;
+
+
 
     public record Edge(int u, int v){
         @Override
@@ -22,10 +21,23 @@ public class maze_generator {
     private final Set<Edge> graphEdges;
     private final List<Edge> allPossibleEdges;
 
-    private int ghX, ghY, ghWidth, ghHeight;
+    private boolean[][] finalGrid;
+    private int expandedWidth;
+    private int expandedHeight;
+    private java.util.Map<Integer, java.util.List<Integer>> navigationGraph;
+
+    private final long seed;
+    private final java.util.Random random;
+
     public maze_generator(int width, int height) {
+        this(width, height, new java.util.Random().nextLong());
+    }
+
+    public maze_generator(int width, int height,long seed) {
         this.width = width;
         this.height = height;
+        this.seed=seed;
+        this.random=new Random(seed);
         this.nodes = new ArrayList<>(width*height);
 
         setupNodes();
@@ -51,36 +63,16 @@ public class maze_generator {
                 }
             }
         }
-        /*
-        this.ghWidth = 3;
-        this.ghHeight = 2;
-        this.ghX = (width - ghWidth) / 2;
-        this.ghY = (height - ghHeight) / 2;
-        //prepareGhostHouse();
-
-        for (int r = 0; r < height; r++) {
-            for (int c = 0; c < width / 2; c++) {
-                int current = r * width + c;
-                
-                if (c < (width / 2)-1) {
-                    int next = current + 1;
-                    if (!isProtectedZone(current) && !isProtectedZone(next)) {
-                        allPossibleEdges.add(new Edge(current, next));
-                    }
-                }
-                if (r < height - 1) {
-                    int below = current + width;
-                    if (!isProtectedZone(current) && !isProtectedZone(below)) {
-                        allPossibleEdges.add(new Edge(current, below));
-                    }
-                }
-            }
-        }
-
-        */
+        preseedGraph();
         create_maze();
         applyHorizontalSymmetry();
         ensureFullConnectivity();
+        buildFinalGrid();
+        buildNavigationGraph();
+    }
+
+    public long getSeed() {
+        return seed;
     }
 
     private void setupNodes() {
@@ -98,6 +90,10 @@ public class maze_generator {
 
                 boolean protectedZone = (r >= houseTop-1 && r <= houseBottom+2 && c >= houseLeft && c <= houseRight);
 
+                if (c == midX && (r == houseTop - 1 || r == houseBottom + 2)) {
+                    protectedZone = false;
+                }
+
                 nodes.add(new Node(id,protectedZone));
             }
         }
@@ -109,16 +105,16 @@ public class maze_generator {
         int y1 = u / width;
         int x2 = v % width;
         int y2 = v / width;
-
         int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2);
-        if (dist != 1) return; 
+        boolean isWarpEdge = (y1 == y2 && Math.abs(x1 - x2) == width - 1);
+        if (dist != 1 && !isWarpEdge) return;
 
         graphEdges.add(new Edge(u, v));
         ufind.union(u, v);
     }
 
     public void create_maze() {
-        Collections.shuffle(allPossibleEdges);
+        Collections.shuffle(allPossibleEdges,random);
 
         for (Edge edge : allPossibleEdges) {
             if (nodes.get(edge.u()).isProtected() || nodes.get(edge.v()).isProtected()) continue;
@@ -158,7 +154,7 @@ public class maze_generator {
         if (c > 0) neighbors.add(node - 1);              
         if (c < width - 1) neighbors.add(node + 1);      
         
-        Collections.shuffle(neighbors);
+        Collections.shuffle(neighbors,random);
         
         for (int neighbor : neighbors) {
             if(!nodes.get(neighbor).isProtected()&& !nodes.get(node).isProtected()){
@@ -168,48 +164,6 @@ public class maze_generator {
                     return; 
                 }
             }
-        }
-    }
-
-    private void prepareGhostHouse() {
-        int midY = height / 2;
-        int midX = width / 2;
-
-        int top = midY - 1;
-        int bottom = midY;
-        int left = midX - 1;
-        int right = midX + 1;
-
-        for (int r = top; r <= bottom; r++) {
-            for (int c = left; c <= right; c++) {
-                int current = r * width + c;
-                if (c < right) addEdge(current, current + 1);
-                if (r < bottom) addEdge(current, current + width);
-            }
-        }
-
-        int ringTop = top - 1;
-        int ringBottom = bottom + 1;
-        int ringLeft = left - 1;
-        int ringRight = right + 1;
-
-        for (int c = ringLeft; c < ringRight; c++) {
-            addEdge(ringTop * width + c, ringTop * width + c + 1);
-            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
-        }
-        for (int r = ringTop; r < ringBottom; r++) {
-            addEdge(r * width + ringLeft, (r + 1) * width + ringLeft);
-            addEdge(r * width + ringRight, (r + 1) * width + ringRight);
-        }
-
-        for (int c = 0; c < ringLeft; c++) {
-            addEdge(ringTop * width + c, ringTop * width + c + 1);
-            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
-        }
-
-        for (int c = ringRight; c < width - 1; c++) {
-            addEdge(ringTop * width + c, ringTop * width + c + 1);
-            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
         }
     }
 
@@ -244,85 +198,25 @@ public class maze_generator {
 
             if (ufind.find_root(u) != ufind.find_root(v)) {
                 addEdge(u, v);
-            } else if (Math.random() < 0.4) {
+            } else if (random.nextDouble() < 0.4) {
                 addEdge(u, v);
             }
         }
     }
 
     public String exportToJson() {
-        int expandedWidth = width * 2 + 1;
-        int expandedHeight = height * 2 + 1;
-        boolean[][] isPath = new boolean[expandedHeight][expandedWidth];
 
-        for (int r = 0; r < height; r++) {
-            for (int c = 0; c < width; c++) {
-                int node = r * width + c;
-                if (getDegree(node) > 0) {
-                    isPath[r * 2 + 1][c * 2 + 1] = true;
-                }
-            }
-        }
-
-        for (Edge e : graphEdges) {
-            int r1 = e.u / width;
-            int c1 = e.u % width;
-            int r2 = e.v / width;
-            int c2 = e.v % width;
-
-            int tileR = r1 * 2 + 1;
-            int tileC = c1 * 2 + 1;
-
-            if (r1 == r2) {
-                isPath[tileR][Math.min(c1, c2) * 2 + 2] = true;
-            } else if (c1 == c2) {
-                isPath[Math.min(r1, r2) * 2 + 2][tileC] = true;
-            }
-        }
-
-        int centerX = expandedWidth / 2;
-        int centerY = expandedHeight / 2;
-
-        for (int r = centerY - 1; r <= centerY + 1; r++) {
-            for (int c = centerX - 3; c <= centerX + 3; c++) {
-                isPath[r][c] = true;
-            }
-        }
-
-        for (int c = centerX - 4; c <= centerX + 4; c++) {
-            isPath[centerY - 2][c] = false;
-            isPath[centerY + 2][c] = false;
-        }
-        for (int r = centerY - 2; r <= centerY + 2; r++) {
-            isPath[r][centerX - 4] = false;
-            isPath[r][centerX + 4] = false;
-        }
-
-        for (int c = centerX - 5; c <= centerX + 5; c++) {
-            isPath[centerY - 3][c] = true;
-            isPath[centerY + 3][c] = true;
-        }
-        for (int r = centerY - 3; r <= centerY + 3; r++) {
-            isPath[r][centerX - 5] = true;
-            isPath[r][centerX + 5] = true;
-        }
-
-        for (int c = 0; c < centerX - 5; c++) {
-            isPath[centerY][c] = true;
-        }
-        for (int c = centerX + 6; c < expandedWidth; c++) {
-            isPath[centerY][c] = true;
-        }
 
         StringBuilder json = new StringBuilder();
         json.append("{\n");
+        json.append("  \"seed\": ").append(seed).append(",\n");
         json.append("  \"size\": {\"width\": ").append(expandedWidth).append(", \"height\": ").append(expandedHeight).append("},\n");
         json.append("  \"nodes\": [\n");
 
         for (int r = 0; r < expandedHeight; r++) {
             for (int c = 0; c < expandedWidth; c++) {
                 int nodeId = r * expandedWidth + c;
-                boolean isWall = !isPath[r][c];
+                boolean isWall = !finalGrid[r][c];
                 json.append("    {\"id\": ").append(nodeId)
                         .append(", \"x\": ").append(c)
                         .append(", \"y\": ").append(r)
@@ -339,15 +233,15 @@ public class maze_generator {
 
         for (int r = 0; r < expandedHeight; r++) {
             for (int c = 0; c < expandedWidth; c++) {
-                if (!isPath[r][c]) continue;
+                if (!finalGrid[r][c]) continue;
 
                 int currentId = r * expandedWidth + c;
 
-                if (c < expandedWidth - 1 && isPath[r][c + 1]) {
+                if (c < expandedWidth - 1 && finalGrid[r][c + 1]) {
                     int rightId = r * expandedWidth + (c + 1);
                     edgeStrings.add("    [" + currentId + ", " + rightId + "]");
                 }
-                if (r < expandedHeight - 1 && isPath[r + 1][c]) {
+                if (r < expandedHeight - 1 && finalGrid[r + 1][c]) {
                     int downId = (r + 1) * expandedWidth + c;
                     edgeStrings.add("    [" + currentId + ", " + downId + "]");
                 }
@@ -365,71 +259,160 @@ public class maze_generator {
 
         return json.toString();
     }
-    /*
-    private boolean isProtectedZone(int index) {
-        int r = index / width;
-        int c = index % width;
-        int midY = height / 2;
-        int midX = width / 2;
 
-        int top = midY - 1;
-        int bottom = midY;
-        int left = midX - 2;
-        int right = midX + 1;
+    private void buildFinalGrid(){
+        this.expandedWidth = width * 2 + 1;
+        this.expandedHeight = height * 2 + 1;
+        this.finalGrid = new boolean[expandedHeight][expandedWidth];
 
-        return (r >= top && r <= bottom && c >= left && c <= right);
-    }
-
-    private void applyTilemapOverride(boolean[][] isPath, int expandedWidth, int expandedHeight) {
-        int centerX = expandedWidth / 2;
-        int centerY = expandedHeight / 2;
-
-        int tileHouseLeft = centerX - 3;
-        int tileHouseRight = centerX + 3;
-        int tileHouseTop = centerY - 1;
-        int tileHouseBottom = centerY + 1;
-
-        int tileWallLeft = tileHouseLeft - 1;
-        int tileWallRight = tileHouseRight + 1;
-        int tileWallTop = tileHouseTop - 1;
-        int tileWallBottom = tileHouseBottom + 1;
-
-        int tileRingLeft = tileWallLeft - 1;
-        int tileRingRight = tileWallRight + 1;
-        int tileRingTop = tileWallTop - 1;
-        int tileRingBottom = tileWallBottom + 1;
-
-        for (int r = tileHouseTop; r <= tileHouseBottom; r++) {
-            for (int c = tileHouseLeft; c <= tileHouseRight; c++) {
-                isPath[r][c] = true;
+        for (int r = 0; r < height; r++) {
+            for (int c = 0; c < width; c++) {
+                int node = r * width + c;
+                if (getDegree(node) > 0) {
+                    finalGrid[r * 2 + 1][c * 2 + 1] = true;
+                }
             }
         }
 
-        for (int c = tileWallLeft; c <= tileWallRight; c++) {
-            isPath[tileWallTop][c] = false;
-            isPath[tileWallBottom][c] = false;
-        }
-        for (int r = tileWallTop; r <= tileWallBottom; r++) {
-            isPath[r][tileWallLeft] = false;
-            isPath[r][tileWallRight] = false;
+        for (Edge e : graphEdges) {
+            int r1 = e.u / width;
+            int c1 = e.u % width;
+            int r2 = e.v / width;
+            int c2 = e.v % width;
+
+            int tileR = r1 * 2 + 1;
+            int tileC = c1 * 2 + 1;
+
+            if (r1 == r2) {
+                if (Math.abs(c1 - c2) > 1) continue;
+                finalGrid[tileR][Math.min(c1, c2) * 2 + 2] = true;
+            } else if (c1 == c2) {
+                finalGrid[Math.min(r1, r2) * 2 + 2][tileC] = true;
+            }
         }
 
-        for (int c = tileRingLeft; c <= tileRingRight; c++) {
-            isPath[tileRingTop][c] = true;
-            isPath[tileRingBottom][c] = true;
-        }
-        for (int r = tileRingTop; r <= tileRingBottom; r++) {
-            isPath[r][tileRingLeft] = true;
-            isPath[r][tileRingRight] = true;
+        int centerX = expandedWidth / 2;
+        int centerY = expandedHeight / 2;
+
+        for (int r = centerY - 1; r <= centerY + 1; r++) {
+            for (int c = centerX - 3; c <= centerX + 3; c++) {
+                finalGrid[r][c] = true;
+            }
         }
 
-        int corridorY = tileHouseTop+1;
+       for (int c = centerX - 4; c <= centerX + 4; c++) {
+            finalGrid[centerY - 2][c] = false;
+            finalGrid[centerY + 2][c] = false;
+        }
+        for (int r = centerY - 2; r <= centerY + 2; r++) {
+            finalGrid[r][centerX - 4] = false;
+            finalGrid[r][centerX + 4] = false;
+        }
 
-        for (int c = 0; c < tileRingLeft; c++) {
-            isPath[corridorY][c] = true;
+       for (int c = centerX - 5; c <= centerX + 5; c++) {
+            finalGrid[centerY - 3][c] = true;
+            finalGrid[centerY + 3][c] = true;
         }
-        for (int c = tileRingRight + 1; c < expandedWidth; c++) {
-            isPath[corridorY][c] = true;
+        for (int r = centerY - 3; r <= centerY + 3; r++) {
+            finalGrid[r][centerX - 5] = true;
+            finalGrid[r][centerX + 5] = true;
         }
-    }*/
+
+       for (int c = 0; c < centerX - 5; c++) {
+            finalGrid[centerY][c] = true;
+        }
+        for (int c = centerX + 6; c < expandedWidth; c++) {
+            finalGrid[centerY][c] = true;
+        }
+
+
+
+        int offset = 2;
+
+        int topY1 = centerY - 4;
+        while (topY1 > 0 && !finalGrid[topY1][centerX - offset]) {
+            finalGrid[topY1][centerX - offset] = true;
+            topY1--;
+        }
+
+        int topY2 = centerY - 4;
+        while (topY2 > 0 && !finalGrid[topY2][centerX + offset]) {
+            finalGrid[topY2][centerX + offset] = true;
+            topY2--;
+        }
+
+        int bottomY1 = centerY + 4;
+        while (bottomY1 < expandedHeight - 1 && !finalGrid[bottomY1][centerX - offset]) {
+            finalGrid[bottomY1][centerX - offset] = true;
+            bottomY1++;
+        }
+
+        int bottomY2 = centerY + 4;
+        while (bottomY2 < expandedHeight - 1 && !finalGrid[bottomY2][centerX + offset]) {
+            finalGrid[bottomY2][centerX + offset] = true;
+            bottomY2++;
+        }
+    }
+
+    private void buildNavigationGraph() {
+        this.navigationGraph = new java.util.HashMap<>();
+
+        for (int y = 0; y < expandedHeight; y++) {
+            for (int x = 0; x < expandedWidth; x++) {
+                if (!finalGrid[y][x]) continue;
+
+                int nodeId = y * expandedWidth + x;
+                java.util.List<Integer> neighbors = new java.util.ArrayList<>();
+
+                if (y > 0 && finalGrid[y - 1][x]) {
+                    neighbors.add((y - 1) * expandedWidth + x);
+                }
+
+                if (y < expandedHeight - 1 && finalGrid[y + 1][x]) {
+                    neighbors.add((y + 1) * expandedWidth + x);
+                }
+
+                if (x > 0 && finalGrid[y][x - 1]) {
+                    neighbors.add(y * expandedWidth + (x - 1));
+                } else if (x == 0 && finalGrid[y][expandedWidth - 1]) {
+                    neighbors.add(y * expandedWidth + (expandedWidth - 1));
+                }
+
+                if (x < expandedWidth - 1 && finalGrid[y][x + 1]) {
+                    neighbors.add(y * expandedWidth + (x + 1));
+                } else if (x == expandedWidth - 1 && finalGrid[y][0]) {
+                    neighbors.add(y * expandedWidth + 0);
+                }
+
+                navigationGraph.put(nodeId, neighbors);
+            }
+        }
+    }
+    private void preseedGraph() {
+        int midY = height / 2;
+        int midX = width / 2;
+
+        int houseTop = midY - 1;
+        int houseBottom = midY;
+        int houseLeft = midX - 2;
+        int houseRight = midX + 1;
+
+        int ringTop = houseTop - 2;
+        int ringBottom = houseBottom + 3;
+        int ringLeft = houseLeft - 1;
+        int ringRight = houseRight + 1;
+
+        for (int c = ringLeft; c < ringRight; c++) {
+            addEdge(ringTop * width + c, ringTop * width + c + 1);
+            addEdge(ringBottom * width + c, ringBottom * width + c + 1);
+        }
+        for (int r = ringTop; r < ringBottom; r++) {
+            addEdge(r * width + ringLeft, (r + 1) * width + ringLeft);
+            addEdge(r * width + ringRight, (r + 1) * width + ringRight);
+        }
+
+        int warpY = midY;
+        addEdge(warpY * width, warpY * width + (width - 1));
+
+    }
 }
