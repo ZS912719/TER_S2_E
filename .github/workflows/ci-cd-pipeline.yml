@@ -47,7 +47,7 @@ jobs:
   # ==========================================
   dockerize-and-publish:
     name: Build & Push Docker Image
-    needs: build-and-test # Why: Dependency constraint. Never package failing code.
+    needs: build-and-test
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
@@ -82,4 +82,3 @@ jobs:
           context: .
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/${{ env.DOCKER_IMAGE_NAME }}:latest
-          # Optional: You can also tag with ${{ github.sha }} for precise versioning

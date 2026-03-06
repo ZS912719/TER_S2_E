@@ -23,7 +23,7 @@ public class MazeGenerator {
             //TODO: check this function
             if (this == o) return true;
             if (!(o instanceof Edge edge)) return false;
-            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u); //TODO: (request notice) should it be u == o.u && v == o.v etc. ?
+            return (u == edge.u && v == edge.v) || (u == edge.v && v == edge.u);
         }
 
         @Override
