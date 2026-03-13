@@ -14,28 +14,41 @@ public class MazeGeneratorTest {
 
     @BeforeEach
     void setUp(){
-        int width = 7;
-        int height = 8;
+        int width = 29;
+        int height = 31;
         MazeGenerator maze = new MazeGenerator(width, height);
     }
 
-//    @Test
-//    @DisplayName("Should generate a map with correct dimensions")
-//    void shouldGenerateCorrectDimensions() {
-//        assertEquals(14, maze.getWidth());
-//        assertEquals(15, maze.getHeight());
-//    }
+    @Test
+    @DisplayName("Should generate a map with correct dimensions")
+    void shouldGenerateCorrectDimensions() {
+        assertEquals(29, maze.getWidth()); //TODO: need a getter
+        assertEquals(31, maze.getHeight());
+    }
 
     @Test
-    @DisplayName("Verify that the generated maze is fully connected (Graph Connectivity)")
+    @DisplayName("Same seed should generate same maze")
+    void sameSeedShouldGenerateSameMaze() {
+        long seed = maze.getSeed();
+        java.util.Map<Integer, java.util.List<Integer>> navigationGraph =  maze.getNavigationGraph();
+
+        MazeGenerator newMaze = new MazeGenerator(29, 31,seed);
+        java.util.Map<Integer, java.util.List<Integer>> newNavigationGraph = newMaze.getNavigationGraph();
+        assertSame(navigationGraph, newNavigationGraph);
+    }
+
+    @Test
+    @DisplayName("Verify that the generated maze and Ghost House are fully connected")
     void testMazeReachability() {
-        Map<Integer, List<Integer>> graph = java.util.Collections.unmodifiableMap(maze.getNavigationGraph()); //TODO: need a getter
+        Map<Integer, List<Integer>> graph = maze.getNavigationGraph();
 
-        assertNotSame(null,graph);
-        assertNotEquals(true,graph.isEmpty());
+        assertNotNull(graph, "Navigation graph should not be null");
+        assertFalse(graph.isEmpty(), "Navigation graph should not be empty");
 
-        // Pick an random starting node
-        int startNode = graph.keySet().iterator().next();
+        //we start by the smallest index node
+        List<Integer> sortedNodes = new ArrayList<>(graph.keySet());
+        Collections.sort(sortedNodes);
+        int startNode = sortedNodes.get(0);
 
         Set<Integer> visited = new HashSet<>();
         Queue<Integer> queue = new LinkedList<>();
@@ -51,7 +64,6 @@ public class MazeGeneratorTest {
 
             if (neighbors != null) {
                 for (int neighbor : neighbors) {
-                    // If neighbor hasn't been visited, mark it and enqueue it
                     if (!visited.contains(neighbor)) {
                         visited.add(neighbor);
                         queue.add(neighbor);
@@ -63,6 +75,9 @@ public class MazeGeneratorTest {
         int totalNavigableNodes = graph.size();
         int reachableNodes = visited.size();
 
-        assertEquals(totalNavigableNodes,reachableNodes);
+        assertEquals(totalNavigableNodes, reachableNodes,
+                String.format("Maze connectivity broken! Disconnected islands found. Total Nodes: %d, Reachable from top-left: %d",
+                        totalNavigableNodes, reachableNodes));
+
     }
 }
