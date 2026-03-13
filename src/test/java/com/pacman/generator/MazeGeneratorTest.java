@@ -16,13 +16,13 @@ public class MazeGeneratorTest {
     void setUp(){
         int width = 29;
         int height = 31;
-        MazeGenerator maze = new MazeGenerator(width, height);
+        this.maze = new MazeGenerator(width, height);
     }
 
     @Test
     @DisplayName("Should generate a map with correct dimensions")
     void shouldGenerateCorrectDimensions() {
-        assertEquals(29, maze.getWidth()); //TODO: need a getter
+        assertEquals(29, maze.getWidth());
         assertEquals(31, maze.getHeight());
     }
 
@@ -34,7 +34,7 @@ public class MazeGeneratorTest {
 
         MazeGenerator newMaze = new MazeGenerator(29, 31,seed);
         java.util.Map<Integer, java.util.List<Integer>> newNavigationGraph = newMaze.getNavigationGraph();
-        assertSame(navigationGraph, newNavigationGraph);
+        assertEquals(navigationGraph, newNavigationGraph);
     }
 
     @Test
