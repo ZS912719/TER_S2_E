@@ -80,4 +80,34 @@ public class MazeGeneratorTest {
                         totalNavigableNodes, reachableNodes));
 
     }
+
+    @Test
+    @DisplayName("No dead end")
+    void testNoDeadEnd(){
+        Map<Integer, List<Integer>> graph = maze.getNavigationGraph();
+
+        // 1. Fail-Safe Preconditions
+        assertNotNull(graph, "Navigation graph should not be null");
+        assertFalse(graph.isEmpty(), "Navigation graph should not be empty");
+
+        // 2. Collection to aggregate all violations for a comprehensive failure report
+        List<Integer> deadEndNodes = new ArrayList<>();
+
+        // 3. Scan the entire graph
+        for (Map.Entry<Integer, List<Integer>> entry : graph.entrySet()) {
+            int nodeId = entry.getKey();
+            List<Integer> neighbors = entry.getValue();
+
+            // Definition of a dead end: A node with 1 neighbor (cul-de-sac) or 0 neighbors (isolated)
+            if (neighbors == null || neighbors.size() < 2) {
+                deadEndNodes.add(nodeId);
+            }
+        }
+
+        // 4. Assertion with detailed telemetry
+        // If the list is empty, the assertion passes. Otherwise, it prints exactly WHICH nodes failed.
+        assertTrue(deadEndNodes.isEmpty(),
+                String.format("Structural Failure: Found %d dead end(s) in the maze. Violating Node IDs: %s",
+                        deadEndNodes.size(), deadEndNodes.toString()));
+    }
 }
