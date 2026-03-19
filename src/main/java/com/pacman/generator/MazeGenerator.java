@@ -68,16 +68,11 @@ public class MazeGenerator {
         buildNavigationGraph();
     }
 
-    public long getSeed() {
-        return seed;
-    }
-
     private void setupNodes() {
         int midY = height / 2;
         int midX = width / 2;
 
         int houseTop = midY - 1;
-        int houseBottom = midY;
         int houseLeft = midX - 2;
         int houseRight = midX + 1;
 
@@ -85,9 +80,9 @@ public class MazeGenerator {
             for (int c = 0; c < width; c++) {
                 int id = r * width + c;
 
-                boolean protectedZone = (r >= houseTop-1 && r <= houseBottom+2 && c >= houseLeft && c <= houseRight);
+                boolean protectedZone = (r >= houseTop-1 && r <= midY+2 && c >= houseLeft && c <= houseRight);
 
-                if (c == midX && (r == houseTop - 1 || r == houseBottom + 2)) {
+                if (c == midX && (r == houseTop - 1 || r == midY + 2)) {
                     protectedZone = false;
                 }
 
@@ -121,7 +116,6 @@ public class MazeGenerator {
         }
 
         fillDeadEnds();
-        
     }
 
     private void fillDeadEnds(){
@@ -146,19 +140,20 @@ public class MazeGenerator {
         int c = node % width;
 
         List<Integer> neighbors = new ArrayList<>();
-        if (r > 0) neighbors.add(node - width);          
-        if (r < height - 1) neighbors.add(node + width); 
-        if (c > 0) neighbors.add(node - 1);              
-        if (c < width - 1) neighbors.add(node + 1);      
-        
-        Collections.shuffle(neighbors,random);
-        
+        if (r > 0) neighbors.add(node - width);
+        if (r < height - 1) neighbors.add(node + width);
+        if (c > 0) neighbors.add(node - 1);
+        if (c < width - 1) neighbors.add(node + 1);
+
+        Collections.shuffle(neighbors, random);
+
         for (int neighbor : neighbors) {
-            if(!nodes.get(neighbor).isProtected()&& !nodes.get(node).isProtected()){
+            if (!nodes.get(neighbor).isProtected() && !nodes.get(node).isProtected()) {
                 Edge potentialEdge = new Edge(node, neighbor);
+
                 if (!graphEdges.contains(potentialEdge)) {
-                    addEdge(node, neighbor);
-                    return; 
+                    graphEdges.add(potentialEdge);
+                    return;
                 }
             }
         }
@@ -301,6 +296,7 @@ public class MazeGenerator {
             finalGrid[centerY - 2][c] = false;
             finalGrid[centerY + 2][c] = false;
         }
+
         for (int r = centerY - 2; r <= centerY + 2; r++) {
             finalGrid[r][centerX - 4] = false;
             finalGrid[r][centerX + 4] = false;
@@ -310,10 +306,7 @@ public class MazeGenerator {
             finalGrid[centerY - 3][c] = true;
             finalGrid[centerY + 3][c] = true;
         }
-        for (int r = centerY - 3; r <= centerY + 3; r++) {
-            finalGrid[r][centerX - 5] = true;
-            finalGrid[r][centerX + 5] = true;
-        }
+
 
        for (int c = 0; c < centerX - 5; c++) {
             finalGrid[centerY][c] = true;
@@ -378,7 +371,7 @@ public class MazeGenerator {
                 if (x < expandedWidth - 1 && finalGrid[y][x + 1]) {
                     neighbors.add(y * expandedWidth + (x + 1));
                 } else if (x == expandedWidth - 1 && finalGrid[y][0]) {
-                    neighbors.add(y * expandedWidth + 0);
+                    neighbors.add(y * expandedWidth);
                 }
 
                 navigationGraph.put(nodeId, neighbors);
@@ -390,12 +383,11 @@ public class MazeGenerator {
         int midX = width / 2;
 
         int houseTop = midY - 1;
-        int houseBottom = midY;
         int houseLeft = midX - 2;
         int houseRight = midX + 1;
 
         int ringTop = houseTop - 2;
-        int ringBottom = houseBottom + 3;
+        int ringBottom = midY + 3;
         int ringLeft = houseLeft - 1;
         int ringRight = houseRight + 1;
 
@@ -408,8 +400,7 @@ public class MazeGenerator {
             addEdge(r * width + ringRight, (r + 1) * width + ringRight);
         }
 
-        int warpY = midY;
-        addEdge(warpY * width, warpY * width + (width - 1));
+        addEdge(midY * width, midY * width + (width - 1));
 
     }
 }
