@@ -44,8 +44,8 @@ public class ApiServer {
         try {
             Map<String, String> q = parseQuery(exchange.getRequestURI());
 
-            int width = parseIntOrDefault(q.get("width"), 14)/2;
-            int height = parseIntOrDefault(q.get("height"), 15)/2;
+            int width = parseIntOrDefault(q.get("width"), 14);
+            int height = parseIntOrDefault(q.get("height"), 15);
 
             // Garde-fous simples (évite les valeurs absurdes)
             if (width < 5 || width > 200 || height < 5 || height > 200) {
