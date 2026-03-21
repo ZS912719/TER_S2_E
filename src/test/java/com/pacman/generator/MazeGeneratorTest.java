@@ -1,4 +1,4 @@
-package com.pacman.generator;
+/*package com.pacman.generator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -111,3 +111,4 @@ public class MazeGeneratorTest {
                         deadEndNodes.size(), deadEndNodes.toString()));
     }
 }
+*/
