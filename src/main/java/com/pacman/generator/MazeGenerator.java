@@ -35,7 +35,7 @@ public class MazeGenerator {
     private int expandedHeight;
     @Getter
     private java.util.Map<Integer, java.util.List<Integer>> navigationGraph;
-
+    @Getter
     private final long seed;
     private final java.util.Random random;
 
