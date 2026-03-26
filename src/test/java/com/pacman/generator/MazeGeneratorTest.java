@@ -1,4 +1,4 @@
-/*package com.pacman.generator;
+package com.pacman.generator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -110,5 +110,6 @@ public class MazeGeneratorTest {
                 String.format("Structural Failure: Found %d dead end(s) in the maze. Violating Node IDs: %s",
                         deadEndNodes.size(), deadEndNodes.toString()));
     }
+
+
 }
-*/
