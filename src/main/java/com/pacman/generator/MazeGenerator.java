@@ -315,6 +315,7 @@ public class MazeGenerator {
         for (int r = centerY - 1; r <= centerY + 1; r++) {
             for (int c = centerX - 3; c <= centerX + 3; c++) {
                 finalGrid[r][c] = true;
+                graphEdges.add(new Edge(c, r));
             }
         }
         /*
@@ -327,14 +328,18 @@ public class MazeGenerator {
         for (int c = centerX - 5; c <= centerX + 5; c++) {
             finalGrid[centerY - 3][c] = true;
             finalGrid[centerY + 3][c] = true;
+            graphEdges.add(new Edge(c, centerY - 3));
+            graphEdges.add(new Edge(c, centerY + 3));
         }
 
 
         for (int c = 0; c < centerX - 5; c++) {
             finalGrid[centerY][c] = true;
+            graphEdges.add(new Edge(c, centerY));
         }
         for (int c = centerX + 6; c < expandedWidth; c++) {
             finalGrid[centerY][c] = true;
+            graphEdges.add(new Edge(c, centerY));
         }
 
 
@@ -344,24 +349,28 @@ public class MazeGenerator {
 
         while (topY1 > 0 && !finalGrid[topY1][centerX - offset]) {
             finalGrid[topY1][centerX - offset] = true;
+            graphEdges.add(new Edge(centerX - offset, topY1));
             topY1--;
         }
 
         int topY2 = centerY - 4;
         while (topY2 > 0 && !finalGrid[topY2][centerX + offset]) {
             finalGrid[topY2][centerX + offset] = true;
+            graphEdges.add(new Edge(centerX + offset, topY2));
             topY2--;
         }
 
         int bottomY1 = centerY + 4;
         while (bottomY1 < expandedHeight - 1 && !finalGrid[bottomY1][centerX - offset]) {
             finalGrid[bottomY1][centerX - offset] = true;
+            graphEdges.add(new Edge(centerX - offset, bottomY1));
             bottomY1++;
         }
 
         int bottomY2 = centerY + 4;
         while (bottomY2 < expandedHeight - 1 && !finalGrid[bottomY2][centerX + offset]) {
             finalGrid[bottomY2][centerX + offset] = true;
+            graphEdges.add(new Edge(centerX + offset, bottomY2));
             bottomY2++;
         }
     }
