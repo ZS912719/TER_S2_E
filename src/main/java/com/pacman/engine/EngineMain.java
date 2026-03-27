@@ -3,7 +3,7 @@ package com.pacman.engine;
 import com.pacman.generator.MazeGenerator;
 
 import java.util.List;
-
+/*
 public class EngineMain {
 
     public static void main(String[] args) {
@@ -49,3 +49,4 @@ public class EngineMain {
         System.out.println("Pacman at node " + nodeId + " (row=" + row + ", col=" + col + ")");
     }
 }
+ */

@@ -18,7 +18,6 @@ public class ApiServer {
         int port = getPort();
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 
-        // Healthcheck (pratique Render)
         server.createContext("/health", exchange -> {
             if (!"GET".equals(exchange.getRequestMethod())) {
                 send(exchange, 405, "Method Not Allowed");
@@ -47,14 +46,11 @@ public class ApiServer {
             int width = parseIntOrDefault(q.get("width"), 14)/2;
             int height = parseIntOrDefault(q.get("height"), 15)/2;
 
-            // Garde-fous simples (évite les valeurs absurdes)
             if (width < 5 || width > 200 || height < 5 || height > 200) {
                 sendJson(exchange, 400, "{\"error\":\"width/height out of range\"}");
                 return;
             }
 
-            // ---- ADAPTER : ici on branche le coeur métier actuel ----
-            // Adapte le nom exact de votre classe générateur :
             MazeGenerator generator = new MazeGenerator(width, height);
 
             String json = generator.exportToJson();
