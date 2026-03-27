@@ -16,9 +16,6 @@ env:
   DOCKER_IMAGE_NAME: 'maze-generator-api'
 
 jobs:
-  # ==========================================
-  # Changed Block: Stage 1 & 2 - Maven Build and Test
-  # ==========================================
   build-and-test:
     name: Build & Test (Maven)
     runs-on: ubuntu-latest
@@ -41,10 +38,13 @@ jobs:
       - name: Build and Run Tests
         run: mvn clean verify -B # -B stands for Batch mode (less log spam)
 
+#      - name: Upload Application JAR
+#        uses: actions/upload-artifact@v4
+#        with:
+#          name: app-jar # The identifier for this artifact
+#          path: target/*.jar # Adjust this if your jar goes to a different directory
+#          retention-days: 1 # We only need it for the pipeline duration
 
-  # ==========================================
-  # Changed Block: Stage 3 & 4 - Dockerize and Deploy
-  # ==========================================
   dockerize-and-publish:
     name: Build & Push Docker Image
     needs: build-and-test
