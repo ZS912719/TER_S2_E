@@ -13,9 +13,17 @@ public class MazeGenerator {
     private final UnionFind ufind;
 
     public record Edge(int u, int v) {
+        public Edge {
+            if (u > v) {
+                int temp = u;
+                u = v;
+                v = temp;
+            }
+        }
+
         @Override
         public int hashCode() {
-            return Integer.hashCode(Math.min(u, v) * 31 + Math.max(u, v));
+            return Integer.hashCode(u * 31 + v);
         }
     }
 
@@ -73,16 +81,11 @@ public class MazeGenerator {
         buildNavigationGraph();
     }
 
-    public long getSeed() {
-        return seed;
-    }
-
     private void setupNodes() {
         int midY = height / 2;
         int midX = width / 2;
 
         int houseTop = midY - 1;
-        int houseBottom = midY;
         int houseLeft = midX - 2;
         int houseRight = midX + 1;
 
@@ -90,9 +93,9 @@ public class MazeGenerator {
             for (int c = 0; c < width; c++) {
                 int id = r * width + c;
 
-                boolean protectedZone = (r >= houseTop - 1 && r <= houseBottom + 2 && c >= houseLeft && c <= houseRight);
+                boolean protectedZone = (r >= houseTop-1 && r <= midY+2 && c >= houseLeft && c <= houseRight);
 
-                if (c == midX && (r == houseTop - 1 || r == houseBottom + 2)) {
+                if (c == midX && (r == houseTop - 1 || r == midY + 2)) {
                     protectedZone = false;
                 }
 
@@ -130,13 +133,20 @@ public class MazeGenerator {
     }
 
     private void fillDeadEnds() {
-        for (int r = 0; r < height; r++) {
-            for (int c = 0; c < width / 2; c++) {
-                int i = r * width + c;
-                if (nodes.get(i).isProtected()) continue;
+        boolean hasDeadEnds = true;
 
-                if (getDegree(i) == 1) {
-                    addRandomNeighborConnection(i);
+        while (hasDeadEnds) {
+            hasDeadEnds = false;
+
+            for (int r = 0; r < height; r++) {
+                for (int c = 0; c < width / 2; c++) {
+                    int i = r * width + c;
+                    if (nodes.get(i).isProtected()) continue;
+
+                    if (getDegree(i) == 1) {
+                        addRandomNeighborConnection(i);
+                        hasDeadEnds = true;
+                    }
                 }
             }
         }
@@ -161,6 +171,7 @@ public class MazeGenerator {
         for (int neighbor : neighbors) {
             if (!nodes.get(neighbor).isProtected() && !nodes.get(node).isProtected()) {
                 Edge potentialEdge = new Edge(node, neighbor);
+
                 if (!graphEdges.contains(potentialEdge)) {
                     addEdge(node, neighbor);
                     return;
@@ -296,29 +307,24 @@ public class MazeGenerator {
         int centerX = expandedWidth / 2;
         int centerY = expandedHeight / 2;
 
+
         for (int r = centerY - 1; r <= centerY + 1; r++) {
             for (int c = centerX - 3; c <= centerX + 3; c++) {
                 finalGrid[r][c] = true;
             }
         }
-
+        /*
         for (int c = centerX - 4; c <= centerX + 4; c++) {
             finalGrid[centerY - 2][c] = false;
             finalGrid[centerY + 2][c] = false;
         }
-        for (int r = centerY - 2; r <= centerY + 2; r++) {
-            finalGrid[r][centerX - 4] = false;
-            finalGrid[r][centerX + 4] = false;
-        }
+*/
 
         for (int c = centerX - 5; c <= centerX + 5; c++) {
             finalGrid[centerY - 3][c] = true;
             finalGrid[centerY + 3][c] = true;
         }
-        for (int r = centerY - 3; r <= centerY + 3; r++) {
-            finalGrid[r][centerX - 5] = true;
-            finalGrid[r][centerX + 5] = true;
-        }
+
 
         for (int c = 0; c < centerX - 5; c++) {
             finalGrid[centerY][c] = true;
@@ -328,9 +334,10 @@ public class MazeGenerator {
         }
 
 
-        int offset = 2;
+        int offset = 1;
 
         int topY1 = centerY - 4;
+
         while (topY1 > 0 && !finalGrid[topY1][centerX - offset]) {
             finalGrid[topY1][centerX - offset] = true;
             topY1--;
@@ -382,7 +389,7 @@ public class MazeGenerator {
                 if (x < expandedWidth - 1 && finalGrid[y][x + 1]) {
                     neighbors.add(y * expandedWidth + (x + 1));
                 } else if (x == expandedWidth - 1 && finalGrid[y][0]) {
-                    neighbors.add(y * expandedWidth + 0);
+                    neighbors.add(y * expandedWidth);
                 }
 
                 navigationGraph.put(nodeId, neighbors);
@@ -395,12 +402,11 @@ public class MazeGenerator {
         int midX = width / 2;
 
         int houseTop = midY - 1;
-        int houseBottom = midY;
         int houseLeft = midX - 2;
         int houseRight = midX + 1;
 
         int ringTop = houseTop - 2;
-        int ringBottom = houseBottom + 3;
+        int ringBottom = midY + 3;
         int ringLeft = houseLeft - 1;
         int ringRight = houseRight + 1;
 
@@ -413,8 +419,7 @@ public class MazeGenerator {
             addEdge(r * width + ringRight, (r + 1) * width + ringRight);
         }
 
-        int warpY = midY;
-        addEdge(warpY * width, warpY * width + (width - 1));
+        addEdge(midY * width, midY * width + (width - 1));
 
     }
 }
