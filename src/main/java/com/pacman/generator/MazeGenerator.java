@@ -33,7 +33,9 @@ public class MazeGenerator {
     private final List<Edge> allPossibleEdges;
 
     private boolean[][] finalGrid;
+    @Getter
     private int expandedWidth;
+    @Getter
     private int expandedHeight;
     @Getter
     private java.util.Map<Integer, java.util.List<Integer>> navigationGraph;
