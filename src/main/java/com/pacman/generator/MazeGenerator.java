@@ -9,6 +9,7 @@ public class MazeGenerator {
     private final int width;
     @Getter
     private final int height;
+    @Getter
     private final List<Node> nodes;
     private final UnionFind ufind;
 
@@ -27,6 +28,7 @@ public class MazeGenerator {
         }
     }
 
+    @Getter
     private final Set<Edge> graphEdges;
     private final List<Edge> allPossibleEdges;
 
@@ -35,7 +37,7 @@ public class MazeGenerator {
     private int expandedHeight;
     @Getter
     private java.util.Map<Integer, java.util.List<Integer>> navigationGraph;
-
+    @Getter
     private final long seed;
     private final java.util.Random random;
 
@@ -152,7 +154,7 @@ public class MazeGenerator {
         }
     }
 
-    private long getDegree(int node) {
+    long getDegree(int node) {
         return graphEdges.stream().filter(e -> e.u == node || e.v == node).count();
     }
 
