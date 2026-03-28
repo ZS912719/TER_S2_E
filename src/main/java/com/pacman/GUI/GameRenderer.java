@@ -2,15 +2,13 @@ package com.pacman.GUI;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.utils.TimeUtils;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.pacman.engine.*;
 
 public class GameRenderer extends ApplicationAdapter {
@@ -23,20 +21,21 @@ public class GameRenderer extends ApplicationAdapter {
     private ItemRenderer itemRenderer;
     private ActorRenderer actorRenderer;
 
-    private Texture[] wallTextures;
-    private Texture coinTexture;
-    private Texture bigCoinTexture;
-
     private final MazeMap mazeMap;
     private final GameState gameState;
     private final GameEngine gameEngine;
     private final GameController controller;
+    private final ReplayRepository replayRepository;
+    private com.badlogic.gdx.graphics.glutils.ShapeRenderer shapeRenderer;
 
-    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller) {
+    private Stage uiStage;
+
+    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo) {
         this.mazeMap = mazeMap;
         this.gameState = gameState;
         this.gameEngine = gameEngine;
         this.controller = controller;
+        this.replayRepository=repo;
     }
 
     @Override
@@ -44,10 +43,21 @@ public class GameRenderer extends ApplicationAdapter {
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
 
+        uiStage = new Stage(new ScreenViewport());
+        Skin skin = new Skin(Gdx.files.internal("assets/ui/uiskin.json"));
+
+        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository);
+        controller.setReplayMenu(replayMenu);
+        InputMultiplexer multiplexer = new InputMultiplexer();
+        multiplexer.addProcessor(uiStage);
+        multiplexer.addProcessor(controller);
+        Gdx.input.setInputProcessor(multiplexer);
+
         assets = new AssetManager();
         mapRenderer = new WorldRenderer(mazeMap, assets);
         itemRenderer = new ItemRenderer(gameState, mazeMap, assets);
         actorRenderer = new ActorRenderer(assets, mazeMap);
+        shapeRenderer = new com.badlogic.gdx.graphics.glutils.ShapeRenderer();
 
         setupCamera();
         stateTime = 0f;
@@ -61,6 +71,8 @@ public class GameRenderer extends ApplicationAdapter {
         controller.update(delta);
         gameEngine.update(delta);
 
+        mapRenderer.updateMaze(gameState.getMazeMap());
+
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.update();
@@ -72,6 +84,13 @@ public class GameRenderer extends ApplicationAdapter {
         actorRenderer.renderPacman(batch, gameState.getPacman(), controller.getMoveCooldown(), stateTime);
         actorRenderer.renderGhosts(batch, gameState, gameEngine.getGhostMoveCooldown(), stateTime);
         batch.end();
+
+        if (gameEngine.isReplaying()) {
+            drawReplayOverlay();
+        }
+
+        uiStage.act();
+        uiStage.draw();
     }
 
 
@@ -82,9 +101,24 @@ public class GameRenderer extends ApplicationAdapter {
         camera.update();
     }
 
+    private void drawReplayOverlay() {
+        com.badlogic.gdx.Gdx.gl.glLineWidth(10f);
+        shapeRenderer.setProjectionMatrix(camera.combined);
+        shapeRenderer.begin(com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType.Line);
+        shapeRenderer.setColor(com.badlogic.gdx.graphics.Color.RED);
+
+        float margin = 5f;
+        shapeRenderer.rect(margin, margin,
+                mazeMap.getWidth() * 32f - margin * 2,
+                mazeMap.getHeight() * 32f - margin * 2);
+        shapeRenderer.end();
+        com.badlogic.gdx.Gdx.gl.glLineWidth(1f);
+    }
+
     @Override
     public void dispose() {
         if (batch != null) batch.dispose();
+        if (shapeRenderer != null) shapeRenderer.dispose();
         assets.dispose();
     }
 }

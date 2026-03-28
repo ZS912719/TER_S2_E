@@ -5,6 +5,8 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.pacman.GUI.GameRenderer;
 import com.pacman.generator.MazeGenerator;
 
+import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -14,16 +16,29 @@ public class EngineLauncher {
         MazeGenerator generator = new MazeGenerator(14, 15);
         MazeMap mazeMap = MazeMap.fromGenerator(generator);
 
+
+
         WorldFactory factory= new WorldFactory(mazeMap);
 
         Pacman pacman = factory.createPacman();
         List<Ghost> ghosts = factory.createGhosts();
-        Set<Integer> bigCoins = factory.createBigCoins(pacman.getNodeId());
-        Set<Integer> coins = factory.createCoins(pacman.getNodeId(), bigCoins);
+
+        Set<Integer> bigCoins = new HashSet<>(factory.createBigCoins(pacman.getNodeId()));
+        Set<Integer> coins = new HashSet<>(factory.createCoins(pacman.getNodeId(), bigCoins));
 
         GameState gameState = new GameState(mazeMap, pacman, ghosts, coins, bigCoins);
-        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler());
+
+        ReplayRepository replayRepository = new JSONReplayRepository();
+        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository);
         GameController gameController = new GameController(gameEngine);
+
+        String mazeId = "maze_" + System.currentTimeMillis();
+        try {
+            ((JSONReplayRepository) replayRepository).saveMaze(mazeId, mazeMap);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        gameEngine.initializeRecording(mazeId);
 
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Pac-Man Group E");
@@ -31,7 +46,7 @@ public class EngineLauncher {
         config.setForegroundFPS(60);
 
         new Lwjgl3Application(
-                new GameRenderer(mazeMap, gameState, gameEngine, gameController),
+                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository),
                 config
         );
     }

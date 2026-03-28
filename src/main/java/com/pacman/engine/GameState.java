@@ -1,12 +1,13 @@
 package com.pacman.engine;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.*;
-
+@Getter
 public class GameState {
-    @Getter
-    private final MazeMap mazeMap;
+    @Getter @Setter
+    private  MazeMap mazeMap;
     @Getter
     private final Pacman pacman;
     @Getter
@@ -90,4 +91,12 @@ public class GameState {
         pacman.setPowered(false);
         powerModeTimer = 0f;
     }
+    public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
+        this.coins.clear();
+        this.coins.addAll(newCoins);
+        this.bigCoins.clear();
+        this.bigCoins.addAll(newBigCoins);
+    }
+
+
 }

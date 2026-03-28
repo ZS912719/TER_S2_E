@@ -6,21 +6,23 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.pacman.engine.MazeMap;
 
 public class WorldRenderer {
-    private final MazeMap mazeMap;
+    private  MazeMap mazeMap;
     private final AssetManager assets;
-    private final boolean[][] wallGrid;
-    private final float tileSize = 32f;
+    private  boolean[][] wallGrid;
 
     public WorldRenderer(MazeMap mazeMap, AssetManager assets) {
-        this.mazeMap = mazeMap;
         this.assets = assets;
+        updateMaze(mazeMap);
+    }
+
+    public void updateMaze(MazeMap newMaze) {
+        this.mazeMap = newMaze;
         this.wallGrid = buildWallGrid();
     }
 
-
     public void render(SpriteBatch batch) {
         Texture[] wallTextures = assets.getWallTextures();
-
+        if (wallGrid == null) return;
         for (int y = 0; y < wallGrid.length; y++) {
             for (int x = 0; x < wallGrid[0].length; x++) {
                 if (wallGrid[y][x]) {
@@ -28,6 +30,7 @@ public class WorldRenderer {
                     Texture currentWall = wallTextures[mask];
 
                     if (currentWall != null) {
+                        float tileSize = 32f;
                         float drawX = x * tileSize;
                         float drawY = (wallGrid.length - 1 - y) * tileSize;
                         batch.draw(currentWall, drawX, drawY, tileSize, tileSize);
