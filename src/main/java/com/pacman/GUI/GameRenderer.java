@@ -3,11 +3,12 @@ package com.pacman.GUI;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.TimeUtils;
 import com.pacman.engine.*;
@@ -17,12 +18,21 @@ public class GameRenderer extends ApplicationAdapter {
     private Texture[] wallTextures;
     private Texture coinTexture;
     private Texture bigCoinTexture;
+
+    private Animation<TextureRegion> pacmanAnimation;
+    private Animation<TextureRegion> pacmanRedAnimation;
+    private Animation<TextureRegion> ghostBlueAnimation;
+    private Animation<TextureRegion> ghostGreenAnimation;
+    private Animation<TextureRegion> ghostPinkAnimation;
+    private Animation<TextureRegion> ghostWhiteAnimation;
+
+
+    private float stateTime;
     private ShapeRenderer shapeRenderer;
     private OrthographicCamera camera;
 
     private boolean[][] wallGrid;
     private final float TILE_SIZE = 32f;
-    private static final float MOVE_INTERVAL = 0.12f; // vitesse de déplacement
     private final MazeMap mazeMap;
     private final GameState gameState;
     private final GameEngine gameEngine;
@@ -45,25 +55,30 @@ public class GameRenderer extends ApplicationAdapter {
         coinTexture = new Texture(Gdx.files.local("Ressources/coin.png"));
         bigCoinTexture = new Texture(Gdx.files.local("Ressources/BigCoin.png"));
 
-        wallTextures = new Texture[16];
-        for (int i = 0; i < 16; i++) {
-            FileHandle file = Gdx.files.local("Ressources/" + i + ".png");
-            if (file.exists()) {
-                wallTextures[i] = new Texture(file);
-            } else {
-                System.out.println("Missing texture for bitmask: " + i);
-            }
-        }
-
+        loadWallTexture();
         buildWallGrid();
+        setupCamera();
 
-        if (wallGrid != null && wallGrid.length > 0) {
-            float mazePixelWidth = wallGrid[0].length * TILE_SIZE;
-            float mazePixelHeight = wallGrid.length * TILE_SIZE;
+        pacmanAnimation = loadAnimation("Pacman", 4, 0.08f, Animation.PlayMode.LOOP_PINGPONG);
+        pacmanRedAnimation = loadAnimation("PacmanRed", 4, 0.08f, Animation.PlayMode.LOOP_PINGPONG);
 
-            camera.setToOrtho(false, mazePixelWidth, mazePixelHeight);
-            camera.update();
+        float ghostAnimSpeed = 0.5f;
+        ghostBlueAnimation  = loadAnimation("GhostBlue", 2, ghostAnimSpeed, Animation.PlayMode.LOOP);
+        ghostPinkAnimation  = loadAnimation("GhostPink", 2, ghostAnimSpeed, Animation.PlayMode.LOOP);
+        ghostGreenAnimation = loadAnimation("GhostGreen", 2, ghostAnimSpeed, Animation.PlayMode.LOOP);
+        ghostWhiteAnimation = loadAnimation("GhostWhite", 2, ghostAnimSpeed, Animation.PlayMode.LOOP);
+        stateTime = 0f;
+    }
+
+    private Animation<TextureRegion> loadAnimation(String prefix, int frameCount, float frameDuration, Animation.PlayMode mode) {
+        TextureRegion[] frames = new TextureRegion[frameCount];
+        for (int i = 0; i < frameCount; i++) {
+            Texture tex = new Texture(Gdx.files.local("Ressources/" + prefix + (i + 1) + ".png"));
+            frames[i] = new TextureRegion(tex);
         }
+        Animation<TextureRegion> anim = new Animation<>(frameDuration, frames);
+        anim.setPlayMode(mode);
+        return anim;
     }
 
     private void buildWallGrid() {
@@ -89,25 +104,30 @@ public class GameRenderer extends ApplicationAdapter {
     @Override
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
-        controller.update(delta);
-        gameEngine.update(delta);
+        stateTime += delta;
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-
-        if (wallGrid == null) return;
-
+        controller.update(delta);
+        gameEngine.update(delta);
         camera.update();
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
 
+        renderWalls();
+        drawCoins();
+        drawPacman();
+        drawGhosts();
+        batch.end();
+    }
+
+    private void renderWalls() {
         for (int y = 0; y < wallGrid.length; y++) {
             for (int x = 0; x < wallGrid[0].length; x++) {
                 if (wallGrid[y][x]) {
                     int mask = calculateBitmask(x, y);
                     Texture currentWall = wallTextures[mask];
-
                     if (currentWall != null) {
                         float drawX = x * TILE_SIZE;
                         float drawY = (wallGrid.length - 1 - y) * TILE_SIZE;
@@ -116,18 +136,9 @@ public class GameRenderer extends ApplicationAdapter {
                 }
             }
         }
-
-        batch.end();
-
-        drawCoins();
-        drawGhosts();
-        drawPacman();
     }
 
     private void drawCoins() {
-        batch.setProjectionMatrix(camera.combined);
-        batch.begin();
-
         // petits coins
         for (Integer nodeId : gameState.getCoins()) {
             drawTextureAtNode(coinTexture, nodeId, TILE_SIZE * 0.4f);
@@ -139,48 +150,92 @@ public class GameRenderer extends ApplicationAdapter {
         for (Integer nodeId : gameState.getBigCoins()) {
             drawTextureAtNode(bigCoinTexture, nodeId, size);
         }
-
-        batch.end();
     }
 
     private void drawGhosts() {
-        shapeRenderer.setProjectionMatrix(camera.combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-
         for (Ghost ghost : gameState.getGhosts()) {
-            switch (ghost.getName()) {
-                case "Blinky" -> shapeRenderer.setColor(Color.RED);
-                case "Pinky" -> shapeRenderer.setColor(Color.PINK);
-                case "Inky" -> shapeRenderer.setColor(Color.CYAN);
-                case "Clyde" -> shapeRenderer.setColor(Color.ORANGE);
-                default -> shapeRenderer.setColor(Color.WHITE);
+
+            float[] coords = getInterpolatedCoords(ghost, gameEngine.GHOST_MOVE_INTERVAL, gameEngine.getGhostMoveCooldown());
+            float centerX = coords[0];
+            float centerY = coords[1];
+
+            Animation<TextureRegion> activeAnim;
+
+            if (gameState.areGhostsEdible()) {
+
+                activeAnim = ghostBlueAnimation;
+            } else {
+
+                activeAnim = switch (ghost.getName()) {
+                    case "Blue" -> ghostGreenAnimation;
+                    case "Green"  -> ghostPinkAnimation;
+                    case "Pink"   -> ghostBlueAnimation;
+                    case "White"  -> ghostWhiteAnimation;
+                    default       -> ghostWhiteAnimation;
+                };
             }
 
-            drawGhostCircle(ghost.getNodeId(), TILE_SIZE * 0.30f);
-        }
+            TextureRegion currentFrame = activeAnim.getKeyFrame(stateTime, true);
 
-        shapeRenderer.end();
+
+            float size = TILE_SIZE * 0.85f;
+            float half = size / 2f;
+            boolean flipX = (ghost.getDirection() == Direction.LEFT);
+
+
+            batch.draw(
+                    currentFrame.getTexture(),
+                    centerX - half, centerY - half,
+                    half, half,
+                    size, size,
+                    1f, 1f,
+                    0,
+                    currentFrame.getRegionX(), currentFrame.getRegionY(),
+                    currentFrame.getRegionWidth(), currentFrame.getRegionHeight(),
+                    flipX,
+                    false
+            );
+        }
     }
 
     private void drawPacman() {
-        int nodeId = gameState.getPacman().getNodeId();
-        int row = mazeMap.getRow(nodeId);
-        int col = mazeMap.getCol(nodeId);
+        Pacman pacman = gameState.getPacman();
 
-        float centerX = col * TILE_SIZE + TILE_SIZE / 2f;
-        float centerY = (wallGrid.length - 1 - row) * TILE_SIZE + TILE_SIZE / 2f;
+        float[] coords = getInterpolatedCoords(pacman, 0.12f, controller.getMoveCooldown());
+        float centerX = coords[0];
+        float centerY = coords[1];
 
-        shapeRenderer.setProjectionMatrix(camera.combined);
-        shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        Animation<TextureRegion> activeAnimation = pacman.isPowered()
+                ? pacmanRedAnimation
+                : pacmanAnimation;
 
-        if (gameState.getPacman().isPowered()) {
-            shapeRenderer.setColor(Color.RED);
-        } else {
-            shapeRenderer.setColor(Color.YELLOW);
+        TextureRegion currentFrame = activeAnimation.getKeyFrame(stateTime, true);
+        float size = TILE_SIZE * 0.9f;
+        float half = size / 2f;
+
+        float rotation = 0;
+        Direction dir = pacman.getDirection();
+        boolean flipX = false;
+        if (dir != null) {
+            switch (dir) {
+                case LEFT -> flipX = true;
+                case UP ->rotation= 90f;
+                case DOWN -> rotation=270f;
+                default -> rotation=0f;
+            }
         }
-
-        shapeRenderer.circle(centerX, centerY, TILE_SIZE * 0.35f);
-        shapeRenderer.end();
+        batch.draw(
+                currentFrame.getTexture(),
+                centerX - half, centerY - half,
+                half, half,
+                size, size,
+                1f, 1f,
+                rotation,
+                currentFrame.getRegionX(), currentFrame.getRegionY(),
+                currentFrame.getRegionWidth(), currentFrame.getRegionHeight(),
+                flipX,
+                false
+        );
     }
 
     private void drawTextureAtNode(Texture texture, int nodeId, float size) {
@@ -199,14 +254,52 @@ public class GameRenderer extends ApplicationAdapter {
                 size);
     }
 
-    private void drawGhostCircle(int nodeId, float radius) {
-        int row = mazeMap.getRow(nodeId);
-        int col = mazeMap.getCol(nodeId);
 
-        float centerX = col * TILE_SIZE + TILE_SIZE / 2f;
-        float centerY = (wallGrid.length - 1 - row) * TILE_SIZE + TILE_SIZE / 2f;
 
-        shapeRenderer.circle(centerX, centerY, radius);
+    private void loadWallTexture(){
+        wallTextures = new Texture[16];
+        for (int i = 0; i < 16; i++) {
+            FileHandle file = Gdx.files.local("Ressources/" + i + ".png");
+            if (file.exists()) {
+                wallTextures[i] = new Texture(file);
+            } else {
+                System.out.println("Missing texture for bitmask: " + i);
+            }
+        }
+    }
+
+    private void setupCamera(){
+        if (wallGrid != null && wallGrid.length > 0) {
+            float mazePixelWidth = wallGrid[0].length * TILE_SIZE;
+            float mazePixelHeight = wallGrid.length * TILE_SIZE;
+
+            camera.setToOrtho(false, mazePixelWidth, mazePixelHeight);
+            camera.update();
+        }
+    }
+
+    private float[] getInterpolatedCoords(Entity entity, float moveInterval, float currentCooldown) {
+        int curRow = mazeMap.getRow(entity.getNodeId());
+        int curCol = mazeMap.getCol(entity.getNodeId());
+        int prevRow = mazeMap.getRow(entity.getPreviousNodeId());
+        int prevCol = mazeMap.getCol(entity.getPreviousNodeId());
+
+        float visualCol;
+        float visualRow;
+
+        if (Math.abs(curCol - prevCol) > 1 || Math.abs(curRow - prevRow) > 1) {
+            visualCol = curCol;
+            visualRow = curRow;
+        } else {
+            float alpha = 1.0f - (Math.max(0, currentCooldown) / moveInterval);
+            visualCol = prevCol + (curCol - prevCol) * alpha;
+            visualRow = prevRow + (curRow - prevRow) * alpha;
+        }
+
+        float centerX = visualCol * TILE_SIZE + TILE_SIZE / 2f;
+        float centerY = (wallGrid.length - 1 - visualRow) * TILE_SIZE + TILE_SIZE / 2f;
+
+        return new float[]{centerX, centerY};
     }
 
     @Override

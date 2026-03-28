@@ -1,27 +1,19 @@
 package com.pacman.engine;
 
+import lombok.Getter;
+import lombok.Setter;
+
 public abstract class Entity {
+    @Getter @Setter
     protected int nodeId;
+    @Getter @Setter
     protected Direction direction;
+    @Getter @Setter
+    protected int previousNodeId;
 
     public Entity(int nodeId, Direction direction) {
         this.nodeId = nodeId;
-        this.direction = direction;
-    }
-
-    public int getNodeId() {
-        return nodeId;
-    }
-
-    public void setNodeId(int nodeId) {
-        this.nodeId = nodeId;
-    }
-
-    public Direction getDirection() {
-        return direction;
-    }
-
-    public void setDirection(Direction direction) {
+        this.previousNodeId = nodeId;
         this.direction = direction;
     }
 }

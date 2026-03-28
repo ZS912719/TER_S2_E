@@ -47,6 +47,7 @@ public class Ghost extends Entity {
 
     public void respawn() {
         this.nodeId = spawnNodeId;
+        this.previousNodeId=spawnNodeId;
         this.direction = Direction.LEFT;
         this.insideGhostHouse = true;
 

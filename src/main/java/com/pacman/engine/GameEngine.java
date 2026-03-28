@@ -1,16 +1,20 @@
 package com.pacman.engine;
 
+import lombok.Getter;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
 public class GameEngine {
+    @Getter
     private final GameState state;
     private final Random random = new Random();
 
+    @Getter
     private float ghostMoveCooldown = 0f;
-    private static final float GHOST_MOVE_INTERVAL = 0.18f;
+    public static final float GHOST_MOVE_INTERVAL = 0.35f;
 
     public GameEngine(GameState state) {
         this.state = state;
@@ -30,6 +34,7 @@ public class GameEngine {
 
     public boolean movePacman(Direction direction) {
         Pacman pacman = state.getPacman();
+        pacman.setPreviousNodeId(pacman.getNodeId());
         Integer next = state.getMazeMap().getNeighborInDirection(pacman.getNodeId(), direction);
 
         if (next == null) {
@@ -38,14 +43,13 @@ public class GameEngine {
 
         pacman.setNodeId(next);
         pacman.setDirection(direction);
-
         handlePacmanPickup(next);
         checkCollisions();
-
         return true;
     }
 
     public boolean moveGhost(Ghost ghost, Direction direction) {
+        ghost.setPreviousNodeId(ghost.getNodeId());
         Integer next = state.getMazeMap().getNeighborInDirection(ghost.getNodeId(), direction);
 
         if (next == null) {
@@ -82,6 +86,7 @@ public class GameEngine {
         if (ghost.hasForcedExitStep()) {
             Integer next = ghost.pollNextForcedExitNode();
             if (next != null) {
+                ghost.setPreviousNodeId(ghost.getNodeId());
                 ghost.setNodeId(next);
             }
         }

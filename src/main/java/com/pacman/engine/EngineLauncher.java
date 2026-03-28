@@ -203,20 +203,20 @@ public class EngineLauncher {
             throw new IllegalStateException("Not enough valid nodes near ghost house to place ghosts.");
         }
 
-        Ghost blinky = new Ghost("Blinky", spawnNodes.get(0), Direction.LEFT);
-        Ghost pinky = new Ghost("Pinky", spawnNodes.get(1), Direction.RIGHT);
-        Ghost inky = new Ghost("Inky", spawnNodes.get(2), Direction.UP);
-        Ghost clyde = new Ghost("Clyde", spawnNodes.get(3), Direction.DOWN);
+        Ghost Blue_ghost = new Ghost("Blue", spawnNodes.get(0), Direction.LEFT);
+        Ghost Pink_ghost = new Ghost("Pink", spawnNodes.get(1), Direction.RIGHT);
+        Ghost Green_ghost = new Ghost("Green", spawnNodes.get(2), Direction.UP);
+        Ghost White_ghost = new Ghost("White", spawnNodes.get(3), Direction.DOWN);
 
-        blinky.setForcedExitPath(buildForcedExitPath(map, blinky.getNodeId(), exitNode));
-        pinky.setForcedExitPath(buildForcedExitPath(map, pinky.getNodeId(), exitNode));
-        inky.setForcedExitPath(buildForcedExitPath(map, inky.getNodeId(), exitNode));
-        clyde.setForcedExitPath(buildForcedExitPath(map, clyde.getNodeId(), exitNode));
+        Blue_ghost.setForcedExitPath(buildForcedExitPath(map, Blue_ghost.getNodeId(), exitNode));
+        Pink_ghost.setForcedExitPath(buildForcedExitPath(map, Pink_ghost.getNodeId(), exitNode));
+        Green_ghost.setForcedExitPath(buildForcedExitPath(map, Green_ghost.getNodeId(), exitNode));
+        White_ghost.setForcedExitPath(buildForcedExitPath(map, White_ghost.getNodeId(), exitNode));
 
-        ghosts.add(blinky);
-        ghosts.add(pinky);
-        ghosts.add(inky);
-        ghosts.add(clyde);
+        ghosts.add(Blue_ghost);
+        ghosts.add(Pink_ghost);
+        ghosts.add(Green_ghost);
+        ghosts.add(White_ghost);
 
         return ghosts;
     }

@@ -85,6 +85,7 @@ public class GameState {
 
     public void respawnPacman() {
         pacman.setNodeId(pacmanSpawnNode);
+        pacman.setPreviousNodeId(pacmanSpawnNode);
         pacman.setDirection(Direction.LEFT);
         pacman.setPowered(false);
         powerModeTimer = 0f;
