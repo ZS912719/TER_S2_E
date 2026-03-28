@@ -1,5 +1,9 @@
 package com.pacman.engine;
 
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.MazeMap;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -7,7 +11,7 @@ import java.util.*;
 @Getter
 public class GameState {
     @Getter @Setter
-    private  MazeMap mazeMap;
+    private MazeMap mazeMap;
     @Getter
     private final Pacman pacman;
     @Getter

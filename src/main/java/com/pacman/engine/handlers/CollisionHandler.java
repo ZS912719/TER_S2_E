@@ -1,4 +1,7 @@
-package com.pacman.engine;
+package com.pacman.engine.handlers;
+
+import com.pacman.engine.GameState;
+import com.pacman.engine.entities.Ghost;
 
 public class CollisionHandler {
     public void checkCollisions(GameState state) {

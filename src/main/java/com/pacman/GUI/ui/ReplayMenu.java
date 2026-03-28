@@ -1,10 +1,10 @@
-package com.pacman.GUI;
+package com.pacman.GUI.ui;
 
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.pacman.engine.GameEngine;
-import com.pacman.engine.ReplayRepository;
+import com.pacman.engine.replay.ReplayRepository;
 
 public class ReplayMenu {
     private final Table table;

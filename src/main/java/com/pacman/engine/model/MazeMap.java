@@ -1,4 +1,4 @@
-package com.pacman.engine;
+package com.pacman.engine.model;
 
 import com.pacman.generator.MazeGenerator;
 import lombok.*;

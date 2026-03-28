@@ -1,4 +1,4 @@
-package com.pacman.GUI;
+package com.pacman.GUI.assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;

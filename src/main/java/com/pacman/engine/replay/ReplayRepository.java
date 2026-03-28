@@ -1,4 +1,6 @@
-package com.pacman.engine;
+package com.pacman.engine.replay;
+
+import com.pacman.engine.model.MazeMap;
 
 import java.io.IOException;
 import java.util.List;

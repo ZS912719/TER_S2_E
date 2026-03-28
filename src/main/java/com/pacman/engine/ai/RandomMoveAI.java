@@ -1,4 +1,9 @@
-package com.pacman.engine;
+package com.pacman.engine.ai;
+
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.GameState;
+import com.pacman.engine.model.MazeMap;
+import com.pacman.engine.entities.Ghost;
 
 import java.util.ArrayList;
 import java.util.Collections;

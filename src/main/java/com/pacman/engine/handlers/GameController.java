@@ -1,9 +1,12 @@
-package com.pacman.engine;
+package com.pacman.engine.handlers;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
-import com.pacman.GUI.ReplayMenu;
+import com.pacman.GUI.ui.ReplayMenu;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.GameEngine;
+import com.pacman.engine.entities.Pacman;
 import lombok.Getter;
 import lombok.Setter;
 

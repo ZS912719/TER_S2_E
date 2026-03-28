@@ -1,4 +1,10 @@
 package com.pacman.engine;
+import com.pacman.engine.ai.RandomMoveAI;
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.MazeMap;
+
 import java.util.*;
 
 public class WorldFactory {

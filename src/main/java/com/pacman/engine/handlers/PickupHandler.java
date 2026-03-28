@@ -1,4 +1,6 @@
-package com.pacman.engine;
+package com.pacman.engine.handlers;
+
+import com.pacman.engine.GameState;
 
 public class PickupHandler {
     public void handle(int nodeId, GameState state) {

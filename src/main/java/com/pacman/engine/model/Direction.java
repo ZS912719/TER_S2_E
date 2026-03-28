@@ -1,4 +1,4 @@
-package com.pacman.engine;
+package com.pacman.engine.model;
 
 public enum Direction {
     UP,

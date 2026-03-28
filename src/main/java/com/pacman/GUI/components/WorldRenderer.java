@@ -1,9 +1,10 @@
 // path/to/com/pacman/GUI/WorldRenderer.java
-package com.pacman.GUI;
+package com.pacman.GUI.components;
 
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.pacman.engine.MazeMap;
+import com.pacman.GUI.assets.AssetManager;
+import com.pacman.engine.model.MazeMap;
 
 public class WorldRenderer {
     private  MazeMap mazeMap;

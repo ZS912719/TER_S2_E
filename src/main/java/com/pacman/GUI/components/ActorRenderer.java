@@ -1,10 +1,16 @@
 // path/to/com/pacman/GUI/ActorRenderer.java
-package com.pacman.GUI;
+package com.pacman.GUI.components;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.pacman.GUI.assets.AssetManager;
 import com.pacman.engine.*;
+import com.pacman.engine.entities.Entity;
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.MazeMap;
 
 public class ActorRenderer {
     private final AssetManager assets;

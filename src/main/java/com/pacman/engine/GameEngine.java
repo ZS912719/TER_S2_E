@@ -1,6 +1,17 @@
 // path/to/com/pacman/engine/GameEngine.java
 package com.pacman.engine;
 
+import com.pacman.engine.entities.EntityState;
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.CollisionHandler;
+import com.pacman.engine.handlers.PickupHandler;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.MazeMap;
+import com.pacman.engine.replay.ReplayFrame;
+import com.pacman.engine.replay.ReplayMetadata;
+import com.pacman.engine.replay.ReplayRepository;
+import com.pacman.engine.replay.ReplaySession;
 import lombok.Getter;
 import lombok.Setter;
 

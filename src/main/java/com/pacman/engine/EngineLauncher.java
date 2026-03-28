@@ -3,6 +3,14 @@ package com.pacman.engine;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.pacman.GUI.GameRenderer;
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.CollisionHandler;
+import com.pacman.engine.handlers.GameController;
+import com.pacman.engine.handlers.PickupHandler;
+import com.pacman.engine.model.MazeMap;
+import com.pacman.engine.replay.JSONReplayRepository;
+import com.pacman.engine.replay.ReplayRepository;
 import com.pacman.generator.MazeGenerator;
 
 import java.io.IOException;

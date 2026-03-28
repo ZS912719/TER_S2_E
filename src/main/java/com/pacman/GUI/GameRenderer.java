@@ -9,7 +9,15 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.pacman.GUI.assets.AssetManager;
+import com.pacman.GUI.components.ActorRenderer;
+import com.pacman.GUI.components.ItemRenderer;
+import com.pacman.GUI.components.WorldRenderer;
+import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
+import com.pacman.engine.handlers.GameController;
+import com.pacman.engine.model.MazeMap;
+import com.pacman.engine.replay.ReplayRepository;
 
 public class GameRenderer extends ApplicationAdapter {
     private SpriteBatch batch;
