@@ -2,25 +2,24 @@ package com.pacman.engine;
 
 import lombok.Getter;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.Random;
-
 public class GameEngine {
     @Getter
     private final GameState state;
-    private final Random random = new Random();
+    private final CollisionHandler collisionHandler;
+    private final PickupHandler pickupHandler;
 
     @Getter
     private float ghostMoveCooldown = 0f;
-    public static final float GHOST_MOVE_INTERVAL = 0.35f;
+    @Getter
+    private static final float GHOST_MOVE_INTERVAL = 0.35f;
 
-    public GameEngine(GameState state) {
+    public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler) {
         this.state = state;
+        this.collisionHandler = colHandler;
+        this.pickupHandler = pickHandler;
     }
 
-    public void update(float delta) {
+    public void update(float delta){
         state.update(delta);
 
         ghostMoveCooldown -= delta;
@@ -29,7 +28,8 @@ public class GameEngine {
             ghostMoveCooldown = GHOST_MOVE_INTERVAL;
         }
 
-        checkCollisions();
+        collisionHandler.checkCollisions(state);
+
     }
 
     public boolean movePacman(Direction direction) {
@@ -43,88 +43,51 @@ public class GameEngine {
 
         pacman.setNodeId(next);
         pacman.setDirection(direction);
-        handlePacmanPickup(next);
-        checkCollisions();
+        pickupHandler.handle(next,state);
         return true;
-    }
-
-    public boolean moveGhost(Ghost ghost, Direction direction) {
-        ghost.setPreviousNodeId(ghost.getNodeId());
-        Integer next = state.getMazeMap().getNeighborInDirection(ghost.getNodeId(), direction);
-
-        if (next == null) {
-            return false;
-        }
-
-        ghost.setNodeId(next);
-        ghost.setDirection(direction);
-        return true;
-    }
-
-    private void handlePacmanPickup(int nodeId) {
-        if (state.hasBigCoin(nodeId)) {
-            state.collectBigCoin(nodeId);
-            return;
-        }
-
-        if (state.hasCoin(nodeId)) {
-            state.collectCoin(nodeId);
-        }
     }
 
     private void updateGhosts() {
         for (Ghost ghost : state.getGhosts()) {
-            if (ghost.isInsideGhostHouse()) {
-                moveGhostAlongForcedExit(ghost);
-            } else {
-                moveGhostRandomly(ghost);
-            }
-        }
-    }
+            if (ghost.isInsideGhostHouse() && ghost.hasForcedExitStep()) {
+                Integer nextNode = ghost.nextForcedExitNode();
+                if (nextNode != null) {
+                    ghost.setPreviousNodeId(ghost.getNodeId());
 
-    private void moveGhostAlongForcedExit(Ghost ghost) {
-        if (ghost.hasForcedExitStep()) {
-            Integer next = ghost.pollNextForcedExitNode();
-            if (next != null) {
-                ghost.setPreviousNodeId(ghost.getNodeId());
-                ghost.setNodeId(next);
-            }
-        }
+                    Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
+                    ghost.setDirection(nextDir);
 
-        if (!ghost.hasForcedExitStep()) {
-            ghost.setInsideGhostHouse(false);
-        }
-    }
-
-    private void moveGhostRandomly(Ghost ghost) {
-        List<Direction> directions = new ArrayList<>(List.of(
-                Direction.UP,
-                Direction.DOWN,
-                Direction.LEFT,
-                Direction.RIGHT
-        ));
-
-        Collections.shuffle(directions, random);
-
-        for (Direction direction : directions) {
-            if (moveGhost(ghost, direction)) {
-                return;
-            }
-        }
-    }
-
-    private void checkCollisions() {
-        int pacmanNode = state.getPacman().getNodeId();
-
-        for (Ghost ghost : state.getGhosts()) {
-            if (ghost.getNodeId() == pacmanNode) {
-                if (state.areGhostsEdible()) {
-                    ghost.respawn();
-                } else {
-                    state.respawnPacman();
+                    ghost.setNodeId(nextNode);
+                    handleGhostHouseExit(ghost);
                 }
-                return;
+            } else {
+                Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
+                moveGhost(ghost, nextDir);
             }
         }
     }
+
+
+
+    public void moveGhost(Ghost ghost, Direction direction) {
+        ghost.setPreviousNodeId(ghost.getNodeId());
+        Integer next = state.getMazeMap().getNeighborInDirection(ghost.getNodeId(), direction);
+
+        if (next == null) {
+            return ;
+        }
+
+        ghost.setNodeId(next);
+        ghost.setDirection(direction);
+    }
+
+    private void handleGhostHouseExit(Ghost ghost) {
+        if (ghost.isInsideGhostHouse()) {
+            ghost.pollNextForcedExitNode();
+            if (!ghost.hasForcedExitStep()) {
+                ghost.setInsideGhostHouse(false);
+            }
+        }
+    }
+
 }

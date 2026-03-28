@@ -155,7 +155,7 @@ public class GameRenderer extends ApplicationAdapter {
     private void drawGhosts() {
         for (Ghost ghost : gameState.getGhosts()) {
 
-            float[] coords = getInterpolatedCoords(ghost, gameEngine.GHOST_MOVE_INTERVAL, gameEngine.getGhostMoveCooldown());
+            float[] coords = getInterpolatedCoords(ghost, GameEngine.getGHOST_MOVE_INTERVAL(), gameEngine.getGhostMoveCooldown());
             float centerX = coords[0];
             float centerY = coords[1];
 

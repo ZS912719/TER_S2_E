@@ -15,6 +15,8 @@ public class Ghost extends Entity {
     private final int spawnNodeId;
     @Getter @Setter
     private boolean insideGhostHouse;
+    @Getter @Setter
+    private GhostAI AI;
 
     private final List<Integer> initialExitPath;
     private final Queue<Integer> forcedExitPath;
@@ -41,8 +43,8 @@ public class Ghost extends Entity {
         return !forcedExitPath.isEmpty();
     }
 
-    public Integer pollNextForcedExitNode() {
-        return forcedExitPath.poll();
+    public void pollNextForcedExitNode() {
+        forcedExitPath.poll();
     }
 
     public void respawn() {
@@ -53,5 +55,9 @@ public class Ghost extends Entity {
 
         forcedExitPath.clear();
         forcedExitPath.addAll(initialExitPath);
+    }
+
+    public Integer nextForcedExitNode() {
+        return forcedExitPath.peek(); // Schaut nur nach, ohne zu löschen
     }
 }
