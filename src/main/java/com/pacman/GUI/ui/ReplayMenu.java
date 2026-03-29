@@ -37,7 +37,7 @@ public class ReplayMenu {
 
     private void showMainMenu() {
         table.clear();
-        table.setBackground(skin.getDrawable("default-rect"));
+        table.setBackground(skin.getDrawable("bg-blue"));
         table.defaults().pad(10).fillX().width(300);
 
         Label titleLabel = new Label("Main Menu", skin);
