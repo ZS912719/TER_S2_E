@@ -31,7 +31,7 @@ public class WorldRenderer {
                     Texture currentWall = wallTextures[mask];
 
                     if (currentWall != null) {
-                        float tileSize = 32f;
+                        float tileSize = 128f;
                         float drawX = x * tileSize;
                         float drawY = (wallGrid.length - 1 - y) * tileSize;
                         batch.draw(currentWall, drawX, drawY, tileSize, tileSize);

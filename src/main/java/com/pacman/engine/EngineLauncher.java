@@ -3,6 +3,7 @@ package com.pacman.engine;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.pacman.GUI.GameRenderer;
+import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.handlers.CollisionHandler;
@@ -23,10 +24,10 @@ public class EngineLauncher {
     public static void main(String[] args) {
         MazeGenerator generator = new MazeGenerator(14, 15);
         MazeMap mazeMap = MazeMap.fromGenerator(generator);
+        AiRegistry aiRegistry= new AiRegistry();
 
 
-
-        WorldFactory factory= new WorldFactory(mazeMap);
+        WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
         Pacman pacman = factory.createPacman();
         List<Ghost> ghosts = factory.createGhosts();
@@ -37,7 +38,7 @@ public class EngineLauncher {
         GameState gameState = new GameState(mazeMap, pacman, ghosts, coins, bigCoins);
 
         ReplayRepository replayRepository = new JSONReplayRepository();
-        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository);
+        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry);
         GameController gameController = new GameController(gameEngine);
 
         String mazeId = "maze_" + System.currentTimeMillis();

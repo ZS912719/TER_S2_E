@@ -19,7 +19,6 @@ public class GameController extends InputAdapter{
     private boolean gameStarted = false;
     @Getter
     private float moveCooldown = 0f;
-    private static final float MOVE_INTERVAL = 0.12f;
 
     public GameController(GameEngine gameEngine) {
         this.gameEngine = gameEngine;
@@ -38,11 +37,12 @@ public class GameController extends InputAdapter{
 
         if (moveCooldown <= 0f) {
             Pacman pacman = gameEngine.getState().getPacman();
+            pacman.setPreviousNodeId(pacman.getNodeId());
             boolean turned = gameEngine.movePacman(queuedDirection);
             if (!turned) {
                 gameEngine.movePacman(pacman.getDirection());
             }
-            moveCooldown = MOVE_INTERVAL;
+            moveCooldown += gameEngine.getPacmanMoveInterval();
         }
     }
 

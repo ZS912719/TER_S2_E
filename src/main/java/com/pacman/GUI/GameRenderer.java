@@ -15,6 +15,7 @@ import com.pacman.GUI.components.ItemRenderer;
 import com.pacman.GUI.components.WorldRenderer;
 import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
+import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.ReplayRepository;
@@ -36,6 +37,7 @@ public class GameRenderer extends ApplicationAdapter {
     private final ReplayRepository replayRepository;
     private com.badlogic.gdx.graphics.glutils.ShapeRenderer shapeRenderer;
 
+
     private Stage uiStage;
 
     public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo) {
@@ -50,11 +52,12 @@ public class GameRenderer extends ApplicationAdapter {
     public void create(){
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
+        AiRegistry aiRegistry = new AiRegistry();
 
         uiStage = new Stage(new ScreenViewport());
         Skin skin = new Skin(Gdx.files.internal("assets/ui/uiskin.json"));
 
-        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository);
+        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository, aiRegistry);
         controller.setReplayMenu(replayMenu);
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(uiStage);
@@ -89,22 +92,26 @@ public class GameRenderer extends ApplicationAdapter {
         batch.begin();
         mapRenderer.render(batch);
         itemRenderer.render(batch);
-        actorRenderer.renderPacman(batch, gameState.getPacman(), controller.getMoveCooldown(), stateTime);
-        actorRenderer.renderGhosts(batch, gameState, gameEngine.getGhostMoveCooldown(), stateTime);
+        float currentInterval = gameEngine.getPacmanMoveInterval();
+        actorRenderer.renderPacman(batch, gameState.getPacman(), controller.getMoveCooldown(),currentInterval, stateTime);
+        actorRenderer.renderGhosts(batch, gameState, gameEngine.getGhostMoveCooldown(),gameEngine.getGhostMoveInterval(),stateTime);
         batch.end();
 
         if (gameEngine.isReplaying()) {
             drawReplayOverlay();
         }
-
+        if (gameEngine.isComparativeMode() && gameEngine.isComparisonGameOver()) {
+            drawComparisonResult();
+        }
         uiStage.act();
         uiStage.draw();
+
     }
 
 
     private void setupCamera(){
-        float width = mazeMap.getWidth() * 32f;
-        float height = mazeMap.getHeight() * 32f;
+        float width = mazeMap.getWidth() * 128f;
+        float height = mazeMap.getHeight() * 128f;
         camera.setToOrtho(false, width, height);
         camera.update();
     }
@@ -117,8 +124,8 @@ public class GameRenderer extends ApplicationAdapter {
 
         float margin = 5f;
         shapeRenderer.rect(margin, margin,
-                mazeMap.getWidth() * 32f - margin * 2,
-                mazeMap.getHeight() * 32f - margin * 2);
+                mazeMap.getWidth() * 128f - margin * 2,
+                mazeMap.getHeight() * 128f - margin * 2);
         shapeRenderer.end();
         com.badlogic.gdx.Gdx.gl.glLineWidth(1f);
     }
@@ -129,4 +136,18 @@ public class GameRenderer extends ApplicationAdapter {
         if (shapeRenderer != null) shapeRenderer.dispose();
         assets.dispose();
     }
+
+    private void drawComparisonResult() {
+        batch.begin();
+        assets.getFont().draw(batch, "Steps: " + gameEngine.getComparisonSteps(), 20, Gdx.graphics.getHeight() - 20);
+
+        if (gameEngine.isComparisonGameOver()) {
+            assets.getFont().getData().setScale(2f);
+            assets.getFont().draw(batch, "CAPTURED AFTER " + gameEngine.getComparisonSteps() + " STEPS",
+                    100, Gdx.graphics.getHeight() / 2f);
+            assets.getFont().getData().setScale(1f);
+        }
+        batch.end();
+    }
+
 }

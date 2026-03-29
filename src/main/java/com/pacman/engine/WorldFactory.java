@@ -1,17 +1,21 @@
 package com.pacman.engine;
-import com.pacman.engine.ai.RandomMoveAI;
+import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.GhostAI;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.model.MazeMap;
 
 import java.util.*;
 
 public class WorldFactory {
         private final MazeMap map;
+        private final AiRegistry aiRegistry;
 
-        public WorldFactory(MazeMap map) {
+        public WorldFactory(MazeMap map, AiRegistry aiReg) {
             this.map = map;
+            this.aiRegistry=aiReg;
         }
 
         public Pacman createPacman() {
@@ -20,23 +24,13 @@ public class WorldFactory {
         }
 
         public List<Ghost> createGhosts() {
-            List<Ghost> ghosts = new ArrayList<>();
-            int centerRow = map.getHeight() / 2;
-            int centerCol = map.getWidth() / 2;
-            int exitNode = findGhostHouseExit();
-
-            List<Integer> spawnNodes = findGhostSpawnNodes(centerRow, centerCol);
-
-            String[] names = {"Blue", "Pink", "Green", "White"};
-            Direction[] dirs = {Direction.LEFT, Direction.RIGHT, Direction.UP, Direction.DOWN};
-
-            for (int i = 0; i < 4; i++) {
-                Ghost ghost = new Ghost(names[i], spawnNodes.get(i), dirs[i]);
-                ghost.setAI(new RandomMoveAI()); // Hier könnte man Blinky eine andere KI geben
-                ghost.setForcedExitPath(buildForcedExitPath(ghost.getNodeId(), exitNode));
-                ghosts.add(ghost);
-            }
-            return ghosts;
+            List<GhostConfig> defaults = Arrays.asList(
+                    new GhostConfig("Blue", "Random"),
+                    new GhostConfig("Pink", "Random"),
+                    new GhostConfig("Green", "Random"),
+                    new GhostConfig("White", "Random")
+            );
+            return createCustomGhosts(defaults);
         }
 
         public Set<Integer> createBigCoins(int pacmanStart) {
@@ -124,5 +118,24 @@ public class WorldFactory {
                 }
             }
             return null;
+        }
+
+        public List<Ghost> createCustomGhosts(List<GhostConfig> configs){
+            List<Ghost> ghosts = new ArrayList<>();
+            int exitNode = findGhostHouseExit();
+            List<Integer> spawnNodes = findGhostSpawnNodes(map.getHeight() / 2, map.getWidth() / 2);
+
+            if (spawnNodes.isEmpty()) throw new IllegalStateException("No Ghost Spawnpoint found!");
+
+            for (int i = 0; i < configs.size(); i++) {
+                GhostConfig config = configs.get(i);
+                int startNode = spawnNodes.get(i % spawnNodes.size());
+                GhostAI ai = aiRegistry.getAI(config.getAiType());
+                Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP);
+                ghost.setAI(ai);
+                ghost.setForcedExitPath(buildForcedExitPath(startNode, exitNode));
+                ghosts.add(ghost);
+            }
+            return ghosts;
         }
     }

@@ -15,7 +15,7 @@ import com.pacman.engine.model.MazeMap;
 public class ActorRenderer {
     private final AssetManager assets;
     private final MazeMap mazeMap;
-    private final float tileSize = 32f;
+    private final float tileSize = 128f;
 
     public ActorRenderer(AssetManager assets, MazeMap mazeMap) {
         this.assets = assets;
@@ -23,10 +23,8 @@ public class ActorRenderer {
     }
 
 
-    public void renderPacman(SpriteBatch batch, Pacman pacman, float cooldown, float stateTime) {
-
-        float[] coords = getInterpolatedCoords(pacman, 0.12f, cooldown);
-
+    public void renderPacman(SpriteBatch batch, Pacman pacman, float cooldown,float interval, float stateTime) {
+        float[] coords = getInterpolatedCoords(pacman, interval, cooldown);
 
         Animation<TextureRegion> anim = pacman.isPowered() ? assets.getPacmanPowered() : assets.getPacmanNormal();
         TextureRegion frame = anim.getKeyFrame(stateTime, true);
@@ -47,9 +45,9 @@ public class ActorRenderer {
     }
 
 
-    public void renderGhosts(SpriteBatch batch, GameState state, float cooldown, float stateTime) {
+    public void renderGhosts(SpriteBatch batch, GameState state, float cooldown,float interval, float stateTime) {
         for (Ghost ghost : state.getGhosts()) {
-            float[] coords = getInterpolatedCoords(ghost, GameEngine.getGHOST_MOVE_INTERVAL(), cooldown);
+            float[] coords = getInterpolatedCoords(ghost, interval, cooldown);
 
 
             Animation<TextureRegion> anim;

@@ -18,4 +18,22 @@ public class CollisionHandler {
             }
         }
     }
+
+    public boolean checkCollisionsComp(GameState state) {
+        int pacmanNode = state.getPacman().getNodeId();
+
+        for (Ghost ghost : state.getGhosts()) {
+            if (ghost.getNodeId() == pacmanNode) {
+                if (state.areGhostsEdible()) {
+                    ghost.respawn();
+                } else {
+                    return true;
+                }
+
+            }
+        }
+        return false;
+    }
+
+
 }

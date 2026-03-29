@@ -11,7 +11,7 @@ public class ItemRenderer {
     private final GameState gameState;
     private final MazeMap mazeMap;
     private final AssetManager assets;
-    private final float tileSize = 32f;
+    private final float tileSize = 128f;
 
     public ItemRenderer(GameState gameState, MazeMap mazeMap, AssetManager assets) {
         this.gameState = gameState;

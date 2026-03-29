@@ -2,6 +2,7 @@ package com.pacman.GUI.assets;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import lombok.Getter;
 
@@ -12,6 +13,8 @@ public class AssetManager {
     @Getter private Texture coinTexture;
     @Getter private Texture bigCoinTexture;
     @Getter private Texture[] wallTextures;
+    @Getter
+    private final BitmapFont font;
 
     @Getter private Animation<TextureRegion> pacmanNormal;
     @Getter private Animation<TextureRegion> pacmanPowered;
@@ -25,6 +28,7 @@ public class AssetManager {
 
     public AssetManager() {
         loadAssets();
+        this.font = new BitmapFont();
     }
 
     private void loadAssets() {
@@ -72,5 +76,6 @@ public class AssetManager {
         for (Texture tex : allTextures) {
             if (tex != null) tex.dispose();
         }
+        if (font != null) font.dispose();
     }
 }
