@@ -1,6 +1,7 @@
 package com.pacman.generator;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -9,12 +10,16 @@ import java.util.Set;
 
 public abstract class Graph {
     @Getter
-    private int width;
+    protected int width;
     @Getter
-    private int height;
-    private List<Node> nodes;
-    private Set<Edge> edges;
-    private UnionFind unionFind;
+    protected int height;
+    @Getter
+    protected List<Node> nodes;
+    @Getter
+    protected Set<Edge> edges;
+    @Getter
+    @Setter
+    protected UnionFind unionFind;
 
     public Graph(int width, int height) {
         this.width = width;
@@ -22,5 +27,13 @@ public abstract class Graph {
         this.nodes = new ArrayList<>(width * height);
         this.edges = new HashSet<>();
         this.unionFind = new UnionFind(this.nodes);
+    }
+
+    void addEdge(Edge e){
+        this.edges.add(e);
+    }
+
+    long getDegreeOfNode(int nodeIndex) {
+        return edges.stream().filter(e -> e.u() == nodeIndex || e.v() == nodeIndex).count();
     }
 }
