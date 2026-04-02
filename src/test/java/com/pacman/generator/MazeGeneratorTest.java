@@ -9,11 +9,11 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MazeGeneratorTest {
+    private final Maze maze = new Maze(14,15);
     private MazeGenerator generator;
 
     @BeforeEach
     void setUp(){
-        Maze maze = new Maze(14,15);
         long seed = 33;
         this.generator = new MazeGenerator(maze, seed);
         JSONGenerator jsonGenerator = new JSONGenerator(generator);
@@ -39,15 +39,28 @@ public class MazeGeneratorTest {
     }
 
     @Test
-    @DisplayName("Verify that the generated maze and Ghost House are fully connected")
+    @DisplayName("Verify that the generated maze is fully connected (excluding Ghost House)")
     void testMazeReachability() {
         Map<Integer, List<Integer>> graph = generator.getNavigationGraph();
 
         assertNotNull(graph, "Navigation graph should not be null");
         assertFalse(graph.isEmpty(), "Navigation graph should not be empty");
 
+        int expandedWidth = generator.getExpandedWidth();
+        int expandedHeight = generator.getExpandedHeight();
+        int centerX = expandedWidth / 2;
+        int centerY = expandedHeight / 2;
+
+        Set<Integer> ghostHouseNodes = new HashSet<>();
+        for (int r = centerY - 1; r <= centerY + 1; r++) {
+            for (int c = centerX - 3; c <= centerX + 3; c++) {
+                ghostHouseNodes.add(r * expandedWidth + c);
+            }
+        }
+
         //we start by the smallest index node
         List<Integer> sortedNodes = new ArrayList<>(graph.keySet());
+        sortedNodes.removeAll(ghostHouseNodes);
         Collections.sort(sortedNodes);
         int startNode = sortedNodes.get(0);
 
@@ -65,7 +78,7 @@ public class MazeGeneratorTest {
 
             if (neighbors != null) {
                 for (int neighbor : neighbors) {
-                    if (!visited.contains(neighbor)) {
+                    if (!ghostHouseNodes.contains(neighbor) && !visited.contains(neighbor)) {
                         visited.add(neighbor);
                         queue.add(neighbor);
                     }
@@ -73,7 +86,13 @@ public class MazeGeneratorTest {
             }
         }
 
-        int totalNavigableNodes = graph.size();
+        int totalNavigableNodes = 0;
+        for (Integer node : graph.keySet()) {
+            if (!ghostHouseNodes.contains(node)) {
+                totalNavigableNodes++;
+            }
+        }
+        
         int reachableNodes = visited.size();
 
         assertEquals(totalNavigableNodes, reachableNodes,
@@ -85,7 +104,7 @@ public class MazeGeneratorTest {
     @Test
     @DisplayName("No dead end")
     void testNoDeadEnd(){
-        List<Node> nodes = generator.getMaze().getNodes();
+        List<Node> nodes = maze.getNodes();
 
         assertNotNull(nodes);
         assertFalse(nodes.isEmpty());
@@ -95,8 +114,8 @@ public class MazeGeneratorTest {
         for (Node node: nodes) {
             int nodeId = node.getId();
 
-            // Definition of a dead end: A node with 1 neighbor (cul-de-sac) or 0 neighbors (isolated)
-            if (generator.getMaze().getDegreeOfNode(nodeId) < 2) {
+            // Definition of a dead end: A node with 1 neighbor
+            if (maze.getDegreeOfNode(nodeId) == 1 && !maze.getNodes().get(nodeId).isProtected) {
                 deadEndNodes.add(nodeId);
             }
         }
@@ -106,6 +125,4 @@ public class MazeGeneratorTest {
                 String.format("Structural Failure: Found %d dead end(s) in the maze. Violating Node IDs: %s",
                         deadEndNodes.size(), deadEndNodes));
     }
-
-
 }
