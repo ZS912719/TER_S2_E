@@ -76,7 +76,7 @@ public class MazeGenerator {
         int y1 = u / width;
         int x2 = v % width;
         int y2 = v / width;
-        int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2); //Manhattan distance
+        int dist = Math.abs(x1 - x2) + Math.abs(y1 - y2); //Manhattan distance : neighbors
         boolean isWarpEdge = (y1 == y2 && Math.abs(x1 - x2) == width - 1);
         if (dist == 1 || isWarpEdge) {
             maze.addEdge(new Edge(u, v));
@@ -95,9 +95,7 @@ public class MazeGenerator {
                 makeWall(edge.u(), edge.v());
             }
         }
-
         fillDeadEnds();
-
     }
 
     private void fillDeadEnds() {
@@ -105,11 +103,10 @@ public class MazeGenerator {
 
         while (hasDeadEnds) {
             hasDeadEnds = false;
-
             for (int r = 0; r < height; r++) {
                 for (int c = 0; c < width / 2; c++) {
                     int i = r * width + c;
-                    if (nodes.get(i).isProtected()) continue;
+                    if (nodes.get(i).isProtected()) continue; // if isProtected, skip node
 
                     if (maze.getDegreeOfNode(i) == 1) {
                         addRandomNeighborConnection(i);
@@ -125,16 +122,16 @@ public class MazeGenerator {
         int c = node % width;
 
         List<Integer> neighbors = new ArrayList<>();
-        if (r > 0) neighbors.add(node - width);
-        if (r < height - 1) neighbors.add(node + width);
-        if (c > 0) neighbors.add(node - 1);
-        if (c < width - 1) neighbors.add(node + 1);
+        if (r > 0) neighbors.add(node - width); // neighbor on the top
+        if (r < height - 1) neighbors.add(node + width); // neighbor below
+        if (c > 0) neighbors.add(node - 1); // left neighbor
+        if (c < width - 1) neighbors.add(node + 1); //right neighbor
 
         Collections.shuffle(neighbors, random);
 
         for (int neighbor : neighbors) {
             if (!nodes.get(neighbor).isProtected() && !nodes.get(node).isProtected()) {
-                Edge potentialEdge = new Edge(node, neighbor);
+                Edge potentialEdge = new Edge(node, neighbor); // potential edge if two ends are not protected
 
                 if (!edges.contains(potentialEdge)) {
                     makeWall(node, neighbor);
@@ -172,7 +169,6 @@ public class MazeGenerator {
             if (nodes.get(u).isProtected() || nodes.get(v).isProtected()) {
                 continue;
             }
-
             if (unionFind.find_root(u) != unionFind.find_root(v)) {
                 makeWall(u, v);
             } else if (random.nextDouble() < 0.4) {
@@ -215,7 +211,6 @@ public class MazeGenerator {
         int centerX = expandedWidth / 2;
         int centerY = expandedHeight / 2;
 
-
         for (int r = centerY - 1; r <= centerY + 1; r++) {
             for (int c = centerX - 3; c <= centerX + 3; c++) {
                 finalGrid[r][c] = true;
@@ -227,7 +222,6 @@ public class MazeGenerator {
             finalGrid[centerY + 3][c] = true;
         }
 
-
         for (int c = 0; c < centerX - 5; c++) {
             finalGrid[centerY][c] = true;
         }
@@ -235,9 +229,7 @@ public class MazeGenerator {
             finalGrid[centerY][c] = true;
         }
 
-
         int offset = 1;
-
         int topY1 = centerY - 4;
 
         while (topY1 > 0 && !finalGrid[topY1][centerX - offset]) {
