@@ -62,8 +62,14 @@ public class MazeMap {
 
         int target;
         switch (direction) {
-            case UP -> target = getNodeId(row - 1, col);
-            case DOWN -> target = getNodeId(row + 1, col);
+            case UP -> {
+                if (row == 0) return null;
+                target = getNodeId(row - 1, col);
+            }
+            case DOWN -> {
+                if (row == height - 1) return null;
+                target = getNodeId(row + 1, col);
+            }
             case LEFT -> {
                 if (col == 0) {
                     target = getNodeId(row, width - 1); // warp
