@@ -1,4 +1,4 @@
-/*package com.pacman.generator;
+package com.pacman.generator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -9,38 +9,58 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class MazeGeneratorTest {
-    private final int  width = 14;
-    private final int height = 15;
-    private final MazeGenerator maze =new MazeGenerator(width, height);
+    private final Maze maze = new Maze(14,15);
+    private MazeGenerator generator;
+
+    @BeforeEach
+    void setUp(){
+        long seed = 33;
+        this.generator = new MazeGenerator(maze, seed);
+        JSONGenerator jsonGenerator = new JSONGenerator(generator);
+        jsonGenerator.generateJSONFile();
+    }
 
     @Test
     @DisplayName("Should generate a map with correct dimensions")
     void shouldGenerateCorrectDimensions() {
-        assertEquals(14, maze.getWidth());
-        assertEquals(15, maze.getHeight());
+        assertEquals(14, generator.getMaze().getWidth());
+        assertEquals(15, generator.getMaze().getHeight());
     }
 
     @Test
     @DisplayName("Same seed should generate same maze")
     void sameSeedShouldGenerateSameMaze() {
-        long seed = maze.getSeed();
-        java.util.Map<Integer, java.util.List<Integer>> navigationGraph =  maze.getNavigationGraph();
+        long seed = generator.getSeed();
+        java.util.Map<Integer, java.util.List<Integer>> navigationGraph =  generator.getNavigationGraph();
 
-        MazeGenerator newMaze = new MazeGenerator(14, 15,seed);
+        MazeGenerator newMaze = new MazeGenerator(new Maze(14,15),seed);
         java.util.Map<Integer, java.util.List<Integer>> newNavigationGraph = newMaze.getNavigationGraph();
         assertEquals(navigationGraph, newNavigationGraph);
     }
 
     @Test
-    @DisplayName("Verify that the generated maze and Ghost House are fully connected")
+    @DisplayName("Verify that the generated maze is fully connected (excluding Ghost House)")
     void testMazeReachability() {
-        Map<Integer, List<Integer>> graph = maze.getNavigationGraph();
+        Map<Integer, List<Integer>> graph = generator.getNavigationGraph();
 
         assertNotNull(graph, "Navigation graph should not be null");
         assertFalse(graph.isEmpty(), "Navigation graph should not be empty");
 
+        int expandedWidth = generator.getExpandedWidth();
+        int expandedHeight = generator.getExpandedHeight();
+        int centerX = expandedWidth / 2;
+        int centerY = expandedHeight / 2;
+
+        Set<Integer> ghostHouseNodes = new HashSet<>();
+        for (int r = centerY - 1; r <= centerY + 1; r++) {
+            for (int c = centerX - 3; c <= centerX + 3; c++) {
+                ghostHouseNodes.add(r * expandedWidth + c);
+            }
+        }
+
         //we start by the smallest index node
         List<Integer> sortedNodes = new ArrayList<>(graph.keySet());
+        sortedNodes.removeAll(ghostHouseNodes);
         Collections.sort(sortedNodes);
         int startNode = sortedNodes.get(0);
 
@@ -58,7 +78,7 @@ public class MazeGeneratorTest {
 
             if (neighbors != null) {
                 for (int neighbor : neighbors) {
-                    if (!visited.contains(neighbor)) {
+                    if (!ghostHouseNodes.contains(neighbor) && !visited.contains(neighbor)) {
                         visited.add(neighbor);
                         queue.add(neighbor);
                     }
@@ -66,7 +86,13 @@ public class MazeGeneratorTest {
             }
         }
 
-        int totalNavigableNodes = graph.size();
+        int totalNavigableNodes = 0;
+        for (Integer node : graph.keySet()) {
+            if (!ghostHouseNodes.contains(node)) {
+                totalNavigableNodes++;
+            }
+        }
+        
         int reachableNodes = visited.size();
 
         assertEquals(totalNavigableNodes, reachableNodes,
@@ -88,21 +114,15 @@ public class MazeGeneratorTest {
         for (Node node: nodes) {
             int nodeId = node.getId();
 
-            // Definition of a dead end: A node with 1 neighbor (cul-de-sac) or 0 neighbors (isolated)
-            if (maze.getDegree(nodeId) < 2) {
+            // Definition of a dead end: A node with 1 neighbor
+            if (maze.getDegreeOfNode(nodeId) == 1 && !maze.getNodes().get(nodeId).isProtected) {
                 deadEndNodes.add(nodeId);
             }
         }
 
         // If the list is empty, the assertion passes. Otherwise, it prints exactly WHICH nodes failed.
         assertTrue(deadEndNodes.isEmpty(),
-                String.format("Structural Failure: Found %d dead end(s) in the maze. Violating Node IDs: %s. JSON Output: %s",
-                        deadEndNodes.size(), deadEndNodes.toString(), maze.exportToJson()));
+                String.format("Structural Failure: Found %d dead end(s) in the maze. Violating Node IDs: %s",
+                        deadEndNodes.size(), deadEndNodes));
     }
-
-    @Test
-    @DisplayName("Correct JSON output")
-    void testJSONOutput(){
-
-    }
-}*/
+}

@@ -12,6 +12,7 @@ import com.pacman.engine.handlers.PickupHandler;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.JSONReplayRepository;
 import com.pacman.engine.replay.ReplayRepository;
+import com.pacman.generator.Maze;
 import com.pacman.generator.MazeGenerator;
 
 import java.io.IOException;
@@ -22,7 +23,7 @@ import java.util.Set;
 public class EngineLauncher {
 
     public static void main(String[] args) {
-        MazeGenerator generator = new MazeGenerator(14, 15);
+        MazeGenerator generator = new MazeGenerator(new Maze(14,15),42);
         MazeMap mazeMap = MazeMap.fromGenerator(generator);
         AiRegistry aiRegistry= new AiRegistry();
 

@@ -1,5 +1,7 @@
 package com.pacman.server;
 
+import com.pacman.generator.JSONGenerator;
+import com.pacman.generator.Maze;
 import com.pacman.generator.MazeGenerator;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -18,6 +20,7 @@ public class ApiServer {
         int port = getPort();
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
 
+        // Healthcheck (pratique Render)
         server.createContext("/health", exchange -> {
             if (!"GET".equals(exchange.getRequestMethod())) {
                 send(exchange, 405, "Method Not Allowed");
@@ -46,14 +49,18 @@ public class ApiServer {
             int width = parseIntOrDefault(q.get("width"), 14)/2;
             int height = parseIntOrDefault(q.get("height"), 15)/2;
 
+            // Garde-fous simples (évite les valeurs absurdes)
             if (width < 5 || width > 200 || height < 5 || height > 200) {
                 sendJson(exchange, 400, "{\"error\":\"width/height out of range\"}");
                 return;
             }
 
-            MazeGenerator generator = new MazeGenerator(width, height);
+            // ---- ADAPTER : ici on branche le coeur métier actuel ----
+            // Adapte le nom exact de votre classe générateur :
+            MazeGenerator generator = new MazeGenerator(new Maze(width,height),42);
 
-            String json = generator.exportToJson();
+            JSONGenerator jsonGenerator = new JSONGenerator(generator);
+            String json = jsonGenerator.generateJSONFile();
 
             sendJson(exchange, 200, json);
 
