@@ -1,15 +1,27 @@
 package com.pacman.engine;
 
-import java.util.*;
+import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.model.MazeMap;
+import lombok.Getter;
+import lombok.Setter;
 
+import java.util.*;
+@Getter
 public class GameState {
-    private final MazeMap mazeMap;
+    @Getter @Setter
+    private MazeMap mazeMap;
+    @Getter
     private final Pacman pacman;
+    @Getter
     private final int pacmanSpawnNode;
+    @Getter
     private final List<Ghost> ghosts;
 
     private final Set<Integer> coins;
     private final Set<Integer> bigCoins;
+    @Getter
     private int collectedCoinsCount;
     private float powerModeTimer;
 
@@ -28,28 +40,12 @@ public class GameState {
         this.pacmanSpawnNode = pacman.getNodeId();
     }
 
-    public MazeMap getMazeMap() {
-        return mazeMap;
-    }
-
-    public Pacman getPacman() {
-        return pacman;
-    }
-
-    public List<Ghost> getGhosts() {
-        return ghosts;
-    }
-
     public Set<Integer> getCoins() {
         return Collections.unmodifiableSet(coins);
     }
 
     public Set<Integer> getBigCoins() {
         return Collections.unmodifiableSet(bigCoins);
-    }
-
-    public int getCollectedCoinsCount() {
-        return collectedCoinsCount;
     }
 
     public boolean hasCoin(int nodeId) {
@@ -92,14 +88,19 @@ public class GameState {
         return pacman.isPowered();
     }
 
-    public int getPacmanSpawnNode() {
-        return pacmanSpawnNode;
-    }
-
     public void respawnPacman() {
         pacman.setNodeId(pacmanSpawnNode);
+        pacman.setPreviousNodeId(pacmanSpawnNode);
         pacman.setDirection(Direction.LEFT);
         pacman.setPowered(false);
         powerModeTimer = 0f;
     }
+    public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
+        this.coins.clear();
+        this.coins.addAll(newCoins);
+        this.bigCoins.clear();
+        this.bigCoins.addAll(newBigCoins);
+    }
+
+
 }

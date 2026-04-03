@@ -1,4 +1,9 @@
-package com.pacman.engine;
+package com.pacman.engine.entities;
+
+import com.pacman.engine.model.Direction;
+import com.pacman.engine.ai.GhostAI;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -6,9 +11,14 @@ import java.util.List;
 import java.util.Queue;
 
 public class Ghost extends Entity {
+    @Getter
     private final String name;
+    @Getter
     private final int spawnNodeId;
+    @Getter @Setter
     private boolean insideGhostHouse;
+    @Getter @Setter
+    private GhostAI AI;
 
     private final List<Integer> initialExitPath;
     private final Queue<Integer> forcedExitPath;
@@ -22,21 +32,6 @@ public class Ghost extends Entity {
         this.forcedExitPath = new ArrayDeque<>();
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public int getSpawnNodeId() {
-        return spawnNodeId;
-    }
-
-    public boolean isInsideGhostHouse() {
-        return insideGhostHouse;
-    }
-
-    public void setInsideGhostHouse(boolean insideGhostHouse) {
-        this.insideGhostHouse = insideGhostHouse;
-    }
 
     public void setForcedExitPath(List<Integer> path) {
         initialExitPath.clear();
@@ -50,16 +45,21 @@ public class Ghost extends Entity {
         return !forcedExitPath.isEmpty();
     }
 
-    public Integer pollNextForcedExitNode() {
-        return forcedExitPath.poll();
+    public void pollNextForcedExitNode() {
+        forcedExitPath.poll();
     }
 
     public void respawn() {
         this.nodeId = spawnNodeId;
+        this.previousNodeId=spawnNodeId;
         this.direction = Direction.LEFT;
         this.insideGhostHouse = true;
 
         forcedExitPath.clear();
         forcedExitPath.addAll(initialExitPath);
+    }
+
+    public Integer nextForcedExitNode() {
+        return forcedExitPath.peek(); // Schaut nur nach, ohne zu löschen
     }
 }

@@ -1,13 +1,20 @@
-package com.pacman.engine;
+package com.pacman.engine.model;
 
 import com.pacman.generator.MazeGenerator;
+import lombok.*;
+import lombok.extern.jackson.Jacksonized;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+@Getter
+@Setter
+@Builder
+@Jacksonized
 public class MazeMap {
+    @Getter
     private final int width;
+    @Getter
     private final int height;
     private final Map<Integer, List<Integer>> navigationGraph;
 
@@ -29,9 +36,7 @@ public class MazeMap {
         return navigationGraph.containsKey(nodeId);
     }
 
-    public List<Integer> getNeighbors(int nodeId) {
-        return navigationGraph.getOrDefault(nodeId, Collections.emptyList());
-    }
+
 
     public boolean areConnected(int a, int b) {
         return navigationGraph.containsKey(a) && navigationGraph.get(a).contains(b);
@@ -81,11 +86,4 @@ public class MazeMap {
         return areConnected(nodeId, target) ? target : null;
     }
 
-    public int getWidth() {
-        return width;
-    }
-
-    public int getHeight() {
-        return height;
-    }
 }
