@@ -8,22 +8,15 @@ providing efficient operations to merge two sets (Union) and determine which set
  */
 public class UnionFind {
 
-    private List<Node> nodes;
-    //private ArrayList<Integer> rank;
+    private final List<Node> nodes;
+
     public UnionFind(List<Node> nodes) {
         this.nodes = nodes;
     }
-/*
-    public void showNodes(){
-        for (int i = 0; i < nodes.size(); i++) {
-            System.out.print(nodes.get(i) + " ");
-        }
-        System.out.println();
-    };*/
 
     public Node find_root(int x) {
-        Node node=nodes.get(x);
-        if(node.getParent()!= node){
+        Node node = nodes.get(x);
+        if (node.getParent() != node) {
             node.setParent(find_root(node.getParent().getId()));
         }
         return node.getParent();
@@ -37,7 +30,7 @@ public class UnionFind {
         }
         if (rootX.getRank() < rootY.getRank()) {
             rootX.setParent(rootY);
-        } else if (rootX.getRank()  > rootY.getRank()) {
+        } else if (rootX.getRank() > rootY.getRank()) {
             rootY.setParent(rootX);
         } else {
             rootY.setParent(rootX);
@@ -45,6 +38,4 @@ public class UnionFind {
         }
         return true;
     }
-
-
 }

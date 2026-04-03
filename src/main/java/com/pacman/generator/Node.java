@@ -1,4 +1,5 @@
 package com.pacman.generator;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -10,18 +11,19 @@ public class Node {
     @Getter
     @Setter
     int rank;
-    @Getter @Setter private Node parent;
+    @Getter
+    @Setter
+    private Node parent;
+    @Getter
+    @Setter
+    private int degree;
 
-
-
-    public Node(int id,boolean isP) {
+    public Node(int id, boolean isProtected) {
         this.id = id;
         this.parent = this;
-        this.isProtected=isP;
+        this.isProtected = isProtected;
         this.rank = 0;
+        this.degree = 0;
     }
 
-    public boolean isProtected() {
-        return isProtected;
-    }
 }

@@ -1,5 +1,7 @@
 package com.pacman.server;
 
+import com.pacman.generator.JSONGenerator;
+import com.pacman.generator.Maze;
 import com.pacman.generator.MazeGenerator;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -55,9 +57,10 @@ public class ApiServer {
 
             // ---- ADAPTER : ici on branche le coeur métier actuel ----
             // Adapte le nom exact de votre classe générateur :
-            MazeGenerator generator = new MazeGenerator(width, height);
+            MazeGenerator generator = new MazeGenerator(new Maze(width,height),42);
 
-            String json = generator.exportToJson();
+            JSONGenerator jsonGenerator = new JSONGenerator(generator);
+            String json = jsonGenerator.generateJSONFile();
 
             sendJson(exchange, 200, json);
 
