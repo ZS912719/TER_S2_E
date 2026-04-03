@@ -100,11 +100,21 @@ create a java code review checklist, and start to create test files
 ```
 
 # Feb 20
-Start to create the CI/CD pipeline
+Started to create the CI/CD pipeline
 
 # March 06
-Merge all working branches into develop branch to coordinate co-work.
+Merged all working branches into develop branch to coordinate co-work.
 
 Set main branch to "protected"
 
-Finalize CI/CD pipeline
+Finalized CI/CD pipeline
+# March 13
+Made tests: check connectivity, ensure no dead ends, same seed produces same maze
+
+# March 20
+Checkout to feature/clean-develop : refactor & decoupling MazeGenerator following SOLID principles
+
+# March 27
+Finished refactoring 
+
+# April 03
