@@ -1,0 +1,17 @@
+# /render.yaml
+# Render Infrastructure as Code Blueprint
+# Intent: Automate the provisioning of the Docker-based Spring Boot Web Service.
+
+services:
+  - type: web
+    name: maze-generator
+    env: docker
+    region: frankfurt 
+    plan: free 
+    branch: main 
+    autoDeploy: true 
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: JAVA_OPTS
+        value: "-Xms128m -Xmx350m -XX:+UseG1GC -XX:+UseStringDeduplication"
