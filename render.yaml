@@ -15,3 +15,7 @@ services:
         value: 8080
       - key: JAVA_OPTS
         value: "-Xms128m -Xmx350m -XX:+UseG1GC -XX:+UseStringDeduplication"
+
+envVars:
+  - key: MONGODB_URI
+    sync: false

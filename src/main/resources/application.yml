@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: pacman-maze-generator
+  
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI}
+
+server:
+  port: ${PORT:8080}
+
+logging:
+  level:
+    root: INFO
+    com.pacman: DEBUG
