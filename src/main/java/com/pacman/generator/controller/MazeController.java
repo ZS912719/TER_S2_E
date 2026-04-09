@@ -1,0 +1,26 @@
+package com.pacman.generator.controller; 
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.pacman.generator.service.MazeService;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
+public class MazeController {
+
+    private final MazeService mazeService;
+
+    @GetMapping("/generateMaze")
+    public String generateMaze(
+            @RequestParam(defaultValue = "14") int width,
+            @RequestParam(defaultValue = "15") int height,
+            @RequestParam(defaultValue = "42") long seed) {
+        
+        return mazeService.generateAndSaveMaze(width, height, seed);
+    }
+}
