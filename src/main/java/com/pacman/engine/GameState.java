@@ -1,5 +1,6 @@
 package com.pacman.engine;
 
+import com.pacman.engine.ai.social.SocialBoard;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
@@ -27,6 +28,8 @@ public class GameState {
 
     private final Deque<Integer> pacmanTrail = new ArrayDeque<>();
     private static final int MAX_TRAIL_SIZE = 20;
+
+    private final SocialBoard socialBoard = new SocialBoard();
 
     public GameState(MazeMap mazeMap,
                      Pacman pacman,
@@ -85,6 +88,7 @@ public class GameState {
                 pacman.setPowered(false);
             }
         }
+        socialBoard.update(delta);
     }
 
     public boolean areGhostsEdible() {
@@ -126,6 +130,10 @@ public class GameState {
 
     public void clearPacmanTrail() {
         pacmanTrail.clear();
+    }
+
+    public SocialBoard getSocialBoard() {
+        return socialBoard;
     }
 
 

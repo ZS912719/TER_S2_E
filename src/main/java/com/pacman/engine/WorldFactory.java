@@ -130,7 +130,7 @@ public class WorldFactory {
             for (int i = 0; i < configs.size(); i++) {
                 GhostConfig config = configs.get(i);
                 int startNode = spawnNodes.get(i % spawnNodes.size());
-                GhostAI ai = aiRegistry.getAI(config.getAiType());
+                GhostAI ai = aiRegistry.createAI(config.getAiType());
                 Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP);
                 ghost.setAI(ai);
                 ghost.setForcedExitPath(buildForcedExitPath(startNode, exitNode));
