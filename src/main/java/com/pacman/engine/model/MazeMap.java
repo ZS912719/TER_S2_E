@@ -4,6 +4,7 @@ import com.pacman.generator.MazeGenerator;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -90,6 +91,10 @@ public class MazeMap {
         }
 
         return areConnected(nodeId, target) ? target : null;
+    }
+
+    public List<Integer> getNeighbors(int nodeId) {
+        return navigationGraph.getOrDefault(nodeId, Collections.emptyList());
     }
 
 }

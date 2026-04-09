@@ -91,15 +91,17 @@ public class GameEngine {
 
     public boolean movePacman(Direction direction) {
         Pacman pacman = state.getPacman();
-        pacman.setPreviousNodeId(pacman.getNodeId());
         Integer next = state.getMazeMap().getNeighborInDirection(pacman.getNodeId(), direction);
 
         if (next == null) {
             return false;
         }
 
+        pacman.setPreviousNodeId(pacman.getNodeId());
         pacman.setNodeId(next);
         pacman.setDirection(direction);
+
+        state.recordPacmanTrail(next);
         pickupHandler.handle(next, state);
         return true;
     }

@@ -5,10 +5,7 @@ import com.pacman.engine.ai.GhostAI;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Queue;
+import java.util.*;
 
 public class Ghost extends Entity {
     @Getter
@@ -22,6 +19,8 @@ public class Ghost extends Entity {
 
     private final List<Integer> initialExitPath;
     private final Queue<Integer> forcedExitPath;
+    private final Deque<Integer> trackedTrail = new ArrayDeque<>();
+    private static final int MAX_TRACKED_TRAIL_SIZE = 8;
 
     public Ghost(String name, int nodeId, Direction direction) {
         super(nodeId, direction);
@@ -57,9 +56,42 @@ public class Ghost extends Entity {
 
         forcedExitPath.clear();
         forcedExitPath.addAll(initialExitPath);
+        trackedTrail.clear();
     }
 
     public Integer nextForcedExitNode() {
         return forcedExitPath.peek(); // Schaut nur nach, ohne zu löschen
+    }
+
+    public void clearTrackedTrail() {
+        trackedTrail.clear();
+    }
+
+    public void rememberTrailNode(int nodeId) {
+        if (!trackedTrail.isEmpty() && trackedTrail.peekLast() == nodeId) {
+            return;
+        }
+
+        trackedTrail.addLast(nodeId);
+
+        while (trackedTrail.size() > MAX_TRACKED_TRAIL_SIZE) {
+            trackedTrail.removeFirst();
+        }
+    }
+
+    public List<Integer> getTrackedTrail() {
+        return List.copyOf(trackedTrail);
+    }
+
+    public boolean hasTrackedTrail() {
+        return !trackedTrail.isEmpty();
+    }
+
+    public Integer peekTrackedTarget() {
+        return trackedTrail.peekFirst();
+    }
+
+    public void consumeTrackedTarget() {
+        trackedTrail.pollFirst();
     }
 }

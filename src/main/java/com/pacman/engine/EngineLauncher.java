@@ -37,6 +37,7 @@ public class EngineLauncher {
         Set<Integer> coins = new HashSet<>(factory.createCoins(pacman.getNodeId(), bigCoins));
 
         GameState gameState = new GameState(mazeMap, pacman, ghosts, coins, bigCoins);
+        gameState.recordPacmanTrail(pacman.getNodeId());
 
         ReplayRepository replayRepository = new JSONReplayRepository();
         GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry);

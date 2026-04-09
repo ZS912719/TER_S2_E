@@ -9,6 +9,7 @@ public class AiRegistry {
 
     public AiRegistry() {
         registry.put("Random", new RandomMoveAI());
+        registry.put("SimpleHunter", new SimpleHunterAI());
     }
 
     public GhostAI getAI(String name) {

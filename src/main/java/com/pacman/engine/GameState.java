@@ -25,6 +25,9 @@ public class GameState {
     private int collectedCoinsCount;
     private float powerModeTimer;
 
+    private final Deque<Integer> pacmanTrail = new ArrayDeque<>();
+    private static final int MAX_TRAIL_SIZE = 20;
+
     public GameState(MazeMap mazeMap,
                      Pacman pacman,
                      List<Ghost> ghosts,
@@ -65,7 +68,7 @@ public class GameState {
     public void collectBigCoin(int nodeId) {
         if (bigCoins.remove(nodeId)) {
             collectedCoinsCount++;
-            activatePowerMode(8f); // 8 secondes, à ajuster
+            activatePowerMode(8f); // 8 secondes, to adjust
         }
     }
 
@@ -94,12 +97,35 @@ public class GameState {
         pacman.setDirection(Direction.LEFT);
         pacman.setPowered(false);
         powerModeTimer = 0f;
+
+        clearPacmanTrail();
+        recordPacmanTrail(pacmanSpawnNode);
     }
     public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
         this.coins.clear();
         this.coins.addAll(newCoins);
         this.bigCoins.clear();
         this.bigCoins.addAll(newBigCoins);
+    }
+
+    public void recordPacmanTrail(int nodeId) {
+        if (!pacmanTrail.isEmpty() && pacmanTrail.peekLast() == nodeId) {
+            return;
+        }
+
+        pacmanTrail.addLast(nodeId);
+
+        while (pacmanTrail.size() > MAX_TRAIL_SIZE) {
+            pacmanTrail.removeFirst();
+        }
+    }
+
+    public List<Integer> getPacmanTrail() {
+        return List.copyOf(pacmanTrail);
+    }
+
+    public void clearPacmanTrail() {
+        pacmanTrail.clear();
     }
 
 
