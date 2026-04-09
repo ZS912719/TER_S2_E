@@ -1,8 +1,7 @@
 package com.pacman.engine;
 
-import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
-import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
-import com.pacman.GUI.GameRenderer;
+import com.badlogic.gdx.backends.headless.HeadlessApplication;
+import com.badlogic.gdx.backends.headless.HeadlessApplicationConfiguration;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
@@ -50,15 +49,19 @@ public class EngineLauncher {
         }
         gameEngine.initializeRecording(mazeId);
 
-        Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Pac-Man Group E");
-        config.setWindowedMode(1000, 900);
-        config.setForegroundFPS(60);
+        HeadlessApplicationConfiguration config = new HeadlessApplicationConfiguration();
+        config.updatesPerSecond = 60;
 
-        new Lwjgl3Application(
-                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository),
+        new HeadlessApplication(
+                new com.badlogic.gdx.ApplicationAdapter() {
+                    @Override
+                    public void render() {
+                        float delta = com.badlogic.gdx.Gdx.graphics.getDeltaTime();
+                        gameController.update(delta);
+                        gameEngine.update(delta);
+                    }
+                },
                 config
         );
     }
-
 }
