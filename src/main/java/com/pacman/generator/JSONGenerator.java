@@ -2,9 +2,6 @@ package com.pacman.generator;
 
 import lombok.Getter;
 
-import java.io.File;
-import java.io.FileWriter;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,8 +11,6 @@ public class JSONGenerator {
     boolean[][] finalGrid;
     int expandedWidth;
     int expandedHeight;
-    @Getter
-    String output;
 
     public JSONGenerator(MazeGenerator mazeGenerator) {
         this.seed = mazeGenerator.getSeed();
@@ -24,7 +19,7 @@ public class JSONGenerator {
         this.expandedWidth = mazeGenerator.getExpandedWidth();
     }
 
-    public void exportToJson() {
+    public String generateJSONString() {
         StringBuilder json = new StringBuilder();
         json.append("{\n");
         json.append("  \"seed\": ").append(seed).append(",\n");
@@ -75,36 +70,6 @@ public class JSONGenerator {
         json.append("\n  ]\n");
         json.append("}");
 
-        this.output = json.toString();
-    }
-
-    public String generateJSONFile() {
-        exportToJson();
-        try {
-            // Ensure the Gallery directory exists
-            File galleryDir = new File("Gallery");
-            if (!galleryDir.exists()) {
-                galleryDir.mkdirs();
-            }
-
-            // Find the next available filename by auto-incrementing
-            int fileNumber = 1;
-            File file;
-            do {
-                file = new File(galleryDir, "pacman_maze_" + fileNumber + ".json");
-                fileNumber++;
-            } while (file.exists());
-
-            // Write the JSON output to the new file
-            FileWriter writer = new FileWriter(file);
-            writer.write(output);
-            writer.close();
-            
-            System.out.println("Generated new maze file: " + file.getPath());
-            return output;
-        } catch (IOException e) {
-            System.err.println("Error: " + e.getMessage());
-        }
-        return "Error when generating json";
+        return json.toString();
     }
 }
