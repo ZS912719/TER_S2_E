@@ -41,7 +41,7 @@ public class MazeGeneratorApplication {
                         if (returnType == short.class) return (short) 0;
                         if (returnType == long.class) return 0L;
                         if (returnType == char.class) return '\0';
-                        return null; // 处理 void 或对象返回
+                        return null;
                     }
                 }
         );
