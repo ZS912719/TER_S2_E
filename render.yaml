@@ -17,5 +17,5 @@ services:
         value: "-Xms128m -Xmx350m -XX:+UseG1GC -XX:+UseStringDeduplication"
 
 envVars:
-  - key: MONGODB_URI
+  - key: SPRING_DATA_MONGODB_URI
     sync: false
