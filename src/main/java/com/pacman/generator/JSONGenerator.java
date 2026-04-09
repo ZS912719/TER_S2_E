@@ -13,6 +13,7 @@ public class JSONGenerator {
     boolean[][] finalGrid;
     int expandedWidth;
     int expandedHeight;
+    @Getter
     String output;
 
     public JSONGenerator(MazeGenerator mazeGenerator) {
