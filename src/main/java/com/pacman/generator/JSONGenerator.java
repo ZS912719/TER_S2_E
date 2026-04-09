@@ -2,6 +2,7 @@ package com.pacman.generator;
 
 import lombok.Getter;
 
+import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -80,9 +81,26 @@ public class JSONGenerator {
     public String generateJSONFile() {
         exportToJson();
         try {
-            FileWriter writer = new FileWriter("Gallery/pacman_maze.json");
+            // Ensure the Gallery directory exists
+            File galleryDir = new File("Gallery");
+            if (!galleryDir.exists()) {
+                galleryDir.mkdirs();
+            }
+
+            // Find the next available filename by auto-incrementing
+            int fileNumber = 1;
+            File file;
+            do {
+                file = new File(galleryDir, "pacman_maze_" + fileNumber + ".json");
+                fileNumber++;
+            } while (file.exists());
+
+            // Write the JSON output to the new file
+            FileWriter writer = new FileWriter(file);
             writer.write(output);
             writer.close();
+            
+            System.out.println("Generated new maze file: " + file.getPath());
             return output;
         } catch (IOException e) {
             System.err.println("Error: " + e.getMessage());
