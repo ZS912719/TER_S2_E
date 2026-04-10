@@ -54,4 +54,8 @@ public class MazeService {
             System.err.println("Error saving file: " + e.getMessage());
         }
     }
+
+    public String getLatestMaze() {
+        return mazeDao.getLatestMaze();
+    }
 }

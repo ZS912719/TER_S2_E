@@ -4,6 +4,7 @@ import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
+import com.mongodb.client.model.Sorts;
 
 @Repository
 public class MazeDao {
@@ -22,5 +23,21 @@ public class MazeDao {
         } catch (Exception e) {
             System.err.println("Failed to save maze to MongoDB: " + e.getMessage());
         }
+    }
+
+    public String getLatestMaze() {
+        try {
+            Document latestDoc = mazeCollection.find()
+                    .sort(Sorts.descending("createdAt"))
+                    .first();
+            
+            if (latestDoc != null) {
+                latestDoc.remove("_id");
+                return latestDoc.toJson();
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to fetch latest maze: " + e.getMessage());
+        }
+        return "{}";
     }
 }

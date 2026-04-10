@@ -1,6 +1,8 @@
 package com.pacman.generator.controller; 
 
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -11,6 +13,7 @@ import com.pacman.generator.service.MazeService;
 @RestController
 @RequestMapping("/api")
 @RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class MazeController {
 
     private final MazeService mazeService;
@@ -22,5 +25,10 @@ public class MazeController {
             @RequestParam(defaultValue = "42") long seed) {
         
         return mazeService.generateAndSaveMaze(width, height, seed);
+    }
+
+    @GetMapping("/latest")
+    public String getLatestMaze() {
+        return mazeService.getLatestMaze();
     }
 }
