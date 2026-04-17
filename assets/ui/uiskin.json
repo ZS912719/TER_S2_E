@@ -1,0 +1,71 @@
+{
+com.badlogic.gdx.graphics.g2d.BitmapFont: { default-font: { file: default.fnt } },
+	com.badlogic.gdx.graphics.Color: {
+		green: { r: 0, g: 1, b: 0, a: 1 },
+		white: { r: 1, g: 1, b: 1, a: 1 },
+		red:   { r: 1, g: 0, b: 0, a: 1 },
+		black: { r: 0, g: 0, b: 0, a: 1 },
+
+		blue1: { r: 0.106, g: 0.149, b: 0.173, a: 1 },
+		blue2: { r: 0.059, g: 0.298, b: 0.459, a: 1 },
+		blue3: { r: 0.196, g: 0.510, b: 0.722, a: 1 },
+		blue4: { r: 0.733, g: 0.882, b: 0.980, a: 1 }
+	},
+	com.badlogic.gdx.scenes.scene2d.ui.Skin$TintedDrawable: {
+		bg-blue: { name: default-rect, color: blue1 },
+		dialogDim: { name: default-rect, color: { r: 0, g: 0, b: 0, a: 0.45 } },
+		btn-up: { name: default-round, color: blue3 },
+		btn-down: { name: default-round-down, color: blue3 },
+
+		selection-blue: { name: selection, color: blue2 },
+		knob-blue: { name: default-round-large, color: blue2 }
+	},
+com.badlogic.gdx.scenes.scene2d.ui.Button$ButtonStyle: {
+	default: { down: default-round-down, up: default-round },
+	toggle: { down: default-round-down, checked: default-round-down, up: default-round }
+},
+	com.badlogic.gdx.scenes.scene2d.ui.TextButton$TextButtonStyle: {
+		default: { down: btn-down, up: btn-up, font: default-font, fontColor: blue4 },
+		toggle: { down: btn-down, up: btn-up, checked: btn-down, font: default-font, fontColor: blue4 }
+	},
+	com.badlogic.gdx.scenes.scene2d.ui.ScrollPane$ScrollPaneStyle: {
+		default: { vScroll: default-scroll, hScrollKnob: knob-blue, background: bg-blue, hScroll: default-scroll, vScrollKnob: knob-blue }
+	},
+	com.badlogic.gdx.scenes.scene2d.ui.SelectBox$SelectBoxStyle: {
+		default: {
+			font: default-font, fontColor: blue4, background: default-select,
+			scrollStyle: default,
+			listStyle: { font: default-font, selection: selection-blue, fontColorSelected: blue4 }
+		}
+	},
+com.badlogic.gdx.scenes.scene2d.ui.SplitPane$SplitPaneStyle: {
+	default-vertical: { handle: default-splitpane-vertical },
+	default-horizontal: { handle: default-splitpane }
+},
+com.badlogic.gdx.scenes.scene2d.ui.Window$WindowStyle: {
+	default: { titleFont: default-font, background: default-window, titleFontColor: white },
+	dialog: { titleFont: default-font, background: default-window, titleFontColor: white, stageBackground: dialogDim }
+},
+com.badlogic.gdx.scenes.scene2d.ui.Slider$SliderStyle: {
+	default-horizontal: { background: default-slider, knob: default-slider-knob }
+},
+	com.badlogic.gdx.scenes.scene2d.ui.Label$LabelStyle: {
+		default: { font: default-font, fontColor: blue4 },
+		title: { font: default-font, fontColor: blue4 }
+	},
+	com.badlogic.gdx.scenes.scene2d.ui.TextField$TextFieldStyle: {
+		default: { selection: selection-blue, background: textfield, font: default-font, fontColor: blue4, cursor: cursor }
+	},
+com.badlogic.gdx.scenes.scene2d.ui.CheckBox$CheckBoxStyle: {
+	default: { checkboxOn: check-on, checkboxOff: check-off, font: default-font, fontColor: white }
+},
+com.badlogic.gdx.scenes.scene2d.ui.List$ListStyle: {
+	default: { fontColorUnselected: white, selection: selection, fontColorSelected: white, font: default-font }
+},
+com.badlogic.gdx.scenes.scene2d.ui.Touchpad$TouchpadStyle: {
+	default: { background: default-pane, knob: default-round-large }
+},
+com.badlogic.gdx.scenes.scene2d.ui.Tree$TreeStyle: {
+	default: { minus: tree-minus, plus: tree-plus, selection: default-select-selection }
+}
+}
