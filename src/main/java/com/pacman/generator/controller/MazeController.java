@@ -20,8 +20,8 @@ public class MazeController {
 
     @GetMapping("/generateMaze")
     public String generateMaze(
-            @RequestParam(defaultValue = "14") int width,
-            @RequestParam(defaultValue = "15") int height,
+            @RequestParam(defaultValue = "29") int width,
+            @RequestParam(defaultValue = "31") int height,
             @RequestParam(defaultValue = "42") long seed) {
         return mazeService.generateAndGetMaze(seed,width,height);
     }
@@ -33,8 +33,8 @@ public class MazeController {
 
     @GetMapping("/getMaze")
     public String getMaze(
-        @RequestParam(defaultValue = "14") int width,
-        @RequestParam(defaultValue = "15") int height,
+        @RequestParam(defaultValue = "29") int width,
+        @RequestParam(defaultValue = "31") int height,
         @RequestParam(defaultValue = "42") long seed) {
             return mazeService.getMaze(seed,width,height);
     }

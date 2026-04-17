@@ -19,7 +19,10 @@ import java.io.IOException;
 public class MazeService {
     private final MazeDao mazeDao;
 
-    public String generateAndSaveMaze(int width, int height, long seed) {
+    public String generateAndSaveMaze(int w, int h, long seed) {
+        int width=w/2;
+        int height=h/2;
+
         Maze maze = new Maze(width, height);
         MazeGenerator generator = new MazeGenerator(maze, seed);
         JSONGenerator jsonGenerator = new JSONGenerator(generator);
