@@ -2,6 +2,7 @@ package com.pacman.engine;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.Ghost;
@@ -20,11 +21,40 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import static java.lang.Math.random;
+
 public class EngineLauncher {
 
-    public static void main(String[] args) {
-        MazeGenerator generator = new MazeGenerator(new Maze(14,15),42);
-        MazeMap mazeMap = MazeMap.fromGenerator(generator);
+    public static void main(String[] args) throws JsonProcessingException {
+
+        String baseuri="https://maze-generator-g24a.onrender.com/api/";
+        int randomSeed=(int) random();
+        int width=14;
+        int height=15;
+        String json="";
+
+        HttpClient client = HttpClient.newHttpClient();
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseuri+"generateMaze?seed="+randomSeed+"&width="+width+"&height="+height))
+                    .GET()
+                    .build();
+
+        try {
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            json = response.body();
+        } catch (Exception e) {
+            e.printStackTrace();
+            System.err.println("API error");
+        }
+
+
+        MazeMap mazeMap = new MazeMap(json);
         AiRegistry aiRegistry= new AiRegistry();
 
 

@@ -1,5 +1,7 @@
 package com.pacman.engine.model;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pacman.generator.MazeGenerator;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
@@ -23,6 +25,14 @@ public class MazeMap {
         this.width = width;
         this.height = height;
         this.navigationGraph = navigationGraph;
+    }
+
+    public MazeMap(String json) throws JsonProcessingException {
+        ObjectMapper mapper = new ObjectMapper();
+        MazeMap temp = mapper.readValue(json, MazeMap.class);
+        this.width = temp.width;
+        this.height = temp.height;
+        this.navigationGraph = temp.navigationGraph;
     }
 
     public static MazeMap fromGenerator(MazeGenerator generator) {
