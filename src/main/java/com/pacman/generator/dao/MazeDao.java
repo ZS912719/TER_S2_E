@@ -6,6 +6,7 @@ import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import com.mongodb.client.model.Sorts;
 
+
 @Repository
 public class MazeDao {
 
@@ -41,9 +42,13 @@ public class MazeDao {
         return "{}";
     }
 
-    public String getMaze(long seed){
+    public String getMaze(long seed, int width, int height){
         try{
-            Document doc = mazeCollection.find(new Document("seed", seed)).first();
+            Document query = new Document("seed", seed)
+                    .append("width", width)
+                    .append("height", height);
+
+            Document doc = mazeCollection.find(query).first();
             if (doc != null) {
                 doc.remove("_id");
                 return doc.toJson();

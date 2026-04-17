@@ -59,7 +59,12 @@ public class MazeService {
         return mazeDao.getLatestMaze();
     }
 
-    public String getMaze(long seed) {
-        return mazeDao.getMaze(seed);
+    public String getMaze(long seed, int width, int height) {
+        return mazeDao.getMaze(seed,width,height);
+    }
+
+    public String generateAndGetMaze(long seed, int width, int height){
+        generateAndSaveMaze(width,height,seed);
+        return getMaze(seed,width,height);
     }
 }
