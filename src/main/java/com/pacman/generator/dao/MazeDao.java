@@ -45,8 +45,8 @@ public class MazeDao {
     public String getMaze(long seed, int width, int height){
         try{
             Document query = new Document("seed", seed)
-                    .append("width", width)
-                    .append("height", height);
+                    .append("size.width", width)
+                    .append("size.height", height);
 
             Document doc = mazeCollection.find(query).first();
             if (doc != null) {

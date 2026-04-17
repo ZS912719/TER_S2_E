@@ -62,9 +62,11 @@ public class MazeService {
     public String getMaze(long seed, int width, int height) {
         return mazeDao.getMaze(seed,width,height);
     }
-
     public String generateAndGetMaze(long seed, int width, int height){
-        generateAndSaveMaze(width,height,seed);
-        return getMaze(seed,width,height);
+        String existing = getMaze(seed, width, height);
+        if (existing != null && !existing.equals("{}")) {
+            return existing;
+        }
+        return generateAndSaveMaze(width, height, seed);
     }
 }
