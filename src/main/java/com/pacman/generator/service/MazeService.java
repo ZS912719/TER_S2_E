@@ -58,4 +58,8 @@ public class MazeService {
     public String getLatestMaze() {
         return mazeDao.getLatestMaze();
     }
+
+    public String getMaze(long seed) {
+        return mazeDao.getMaze(seed);
+    }
 }

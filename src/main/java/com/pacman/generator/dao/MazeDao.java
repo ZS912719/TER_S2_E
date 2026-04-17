@@ -40,4 +40,17 @@ public class MazeDao {
         }
         return "{}";
     }
+
+    public String getMaze(long seed){
+        try{
+            Document doc = mazeCollection.find(new Document("seed", seed)).first();
+            if (doc != null) {
+                doc.remove("_id");
+                return doc.toJson();
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to fetch maze: " + e.getMessage());
+        }
+        return "{}";
+    }
 }
