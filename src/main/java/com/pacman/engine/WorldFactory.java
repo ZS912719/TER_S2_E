@@ -67,7 +67,7 @@ public class WorldFactory {
                     if (map.isValidNode(right)) return right;
                 }
             }
-            throw new IllegalStateException("Kein Pacman Spawn gefunden.");
+            throw new IllegalStateException("No Pacman spawn found.");
         }
 
         private int findGhostHouseExit() {
@@ -77,7 +77,7 @@ public class WorldFactory {
                 int node = map.getNodeId(row, centerCol);
                 if (map.isValidNode(node)) return node;
             }
-            throw new IllegalStateException("Kein Ghost House Exit gefunden.");
+            throw new IllegalStateException("No Ghost house exit found");
         }
 
         private List<Integer> findGhostSpawnNodes(int centerRow, int centerCol) {

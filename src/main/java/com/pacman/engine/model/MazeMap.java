@@ -1,14 +1,14 @@
 package com.pacman.engine.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pacman.generator.MazeGenerator;
+import com.pacman.generator.Node;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Getter
 @Setter
@@ -16,10 +16,10 @@ import java.util.Map;
 @Jacksonized
 public class MazeMap {
     @Getter
-    private final int width;
+    private int width;
     @Getter
-    private final int height;
-    private final Map<Integer, List<Integer>> navigationGraph;
+    private int height;
+    public Map<Integer, List<Integer>> navigationGraph = new HashMap<>();
 
     public MazeMap(int width, int height, Map<Integer, List<Integer>> navigationGraph) {
         this.width = width;
@@ -29,10 +29,24 @@ public class MazeMap {
 
     public MazeMap(String json) throws JsonProcessingException {
         ObjectMapper mapper = new ObjectMapper();
-        MazeMap temp = mapper.readValue(json, MazeMap.class);
-        this.width = temp.width;
-        this.height = temp.height;
-        this.navigationGraph = temp.navigationGraph;
+        RawMazeData raw = mapper.readValue(json, RawMazeData.class);
+
+        this.width = raw.size.get("width");
+        this.height = raw.size.get("height");
+
+        for (List<Integer> edge : raw.edges) {
+            int u = edge.get(0);
+            int v = edge.get(1);
+
+            this.navigationGraph.computeIfAbsent(u, k -> new ArrayList<>()).add(v);
+            this.navigationGraph.computeIfAbsent(v, k -> new ArrayList<>()).add(u);
+        }
+    }
+
+    private static class RawMazeData {
+        public Map<String, Integer> size;
+        public List<List<Integer>> edges;
+        public List<Object> nodes;
     }
 
     public static MazeMap fromGenerator(MazeGenerator generator) {

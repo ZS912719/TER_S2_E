@@ -33,7 +33,7 @@ public class EngineLauncher {
     public static void main(String[] args) throws JsonProcessingException {
 
         String baseuri="https://maze-generator-g24a.onrender.com/api/";
-        int randomSeed=(int) random();
+        int randomSeed=(int) (Math.random() * 1000000);
         int width=14;
         int height=15;
         String json="";
@@ -47,14 +47,21 @@ public class EngineLauncher {
 
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            json = response.body();
+            if (response.statusCode() == 200) {
+                json = response.body();
+            } else {
+                System.err.println("Error: " + response.statusCode());
+                return;
+            }
         } catch (Exception e) {
             e.printStackTrace();
-            System.err.println("API error");
+            return;
         }
 
 
         MazeMap mazeMap = new MazeMap(json);
+
+
         AiRegistry aiRegistry= new AiRegistry();
 
 
