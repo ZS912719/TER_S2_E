@@ -32,7 +32,7 @@ public class MazeController {
         return mazeService.getLatestMaze();
     }
 
-    @GetMapping
+    @GetMapping("/getMaze")
     public String getMaze(
         @RequestParam(defaultValue = "42") long seed) {
             return mazeService.getMaze(seed);
