@@ -6,10 +6,13 @@ import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.model.MazeMap;
+import lombok.Setter;
 
 import java.util.*;
 
 public class WorldFactory {
+
+
         private final MazeMap map;
         private final AiRegistry aiRegistry;
 
@@ -137,5 +140,13 @@ public class WorldFactory {
                 ghosts.add(ghost);
             }
             return ghosts;
+        }
+
+        public int getWidth(){
+            return map.getWidth();
+        }
+
+        public int getHeight(){
+            return map.getHeight();
         }
     }

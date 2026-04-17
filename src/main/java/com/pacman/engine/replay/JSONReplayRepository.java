@@ -1,6 +1,7 @@
 package com.pacman.engine.replay;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.model.MazeMap;
 
 import java.io.File;
@@ -40,15 +41,9 @@ public class JSONReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public MazeMap loadMaze(String mazeId) throws IOException {
-        String fileName = mazeId.endsWith(".json") ? mazeId : mazeId + ".json";
-        File file = new File(MAZE_DIR + fileName);
-
-        if (!file.exists()) {
-            throw new IOException("Maze-JSON not found: " + file.getAbsolutePath());
-        }
-
-        return mapper.readValue(file, MazeMap.class);
+    public MazeMap loadMaze(long seed, int width, int height) throws IOException {
+        APIHandler apih=new APIHandler();
+        return apih.getMaze(width,height,seed);
     }
 
     public void saveMaze(String mazeId, MazeMap mazeMap) throws IOException {

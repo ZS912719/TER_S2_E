@@ -1,5 +1,6 @@
 package com.pacman.engine.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,6 +21,16 @@ public class MazeMap {
     @Getter
     private int height;
     public Map<Integer, List<Integer>> navigationGraph = new HashMap<>();
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    private static class RawMazeData {
+        public Map<String, Integer> size;
+        public List<List<Integer>> edges;
+        public List<Object> nodes;
+
+
+        public RawMazeData() {}
+    }
 
     public MazeMap(int width, int height, Map<Integer, List<Integer>> navigationGraph) {
         this.width = width;
@@ -43,11 +54,7 @@ public class MazeMap {
         }
     }
 
-    private static class RawMazeData {
-        public Map<String, Integer> size;
-        public List<List<Integer>> edges;
-        public List<Object> nodes;
-    }
+
 
     public static MazeMap fromGenerator(MazeGenerator generator) {
         return new MazeMap(
@@ -122,3 +129,4 @@ public class MazeMap {
     }
 
 }
+

@@ -15,8 +15,8 @@ public class GameState {
     private MazeMap mazeMap;
     @Getter
     private final Pacman pacman;
-    @Getter
-    private final int pacmanSpawnNode;
+    @Getter @Setter
+    private int pacmanSpawnNode;
     @Getter
     private final List<Ghost> ghosts;
 

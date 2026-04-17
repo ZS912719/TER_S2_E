@@ -4,6 +4,7 @@ package com.pacman.GUI.ui;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.model.GhostConfig;
@@ -140,8 +141,11 @@ public class ReplayMenu {
                     SelectBox<String> sb = aiFieldsTable.findActor("ai_select_" + i);
                     configs.add(new GhostConfig(colors[i], sb.getSelected()));
                 }
-                String currentMazeId = engine.getCurrentMazeId();
-                engine.startNewCustomGame(configs, currentMazeId);
+                try {
+                    engine.startNewCustomGame(configs);
+                } catch (JsonProcessingException e) {
+                    throw new RuntimeException(e);
+                }
                 toggle();
             }
         });
@@ -219,7 +223,7 @@ public class ReplayMenu {
 
     private void showComparisonGhostSetup() {
         table.clear();
-        table.add(new Label("2. GEISTER KONFIGURIEREN", skin)).colspan(2).pad(20).row();
+        table.add(new Label("2. Ghost Configurator", skin)).colspan(2).pad(20).row();
 
         final SelectBox<Integer> countSelect = new SelectBox<>(skin);
         countSelect.setItems(1, 2, 3, 4);

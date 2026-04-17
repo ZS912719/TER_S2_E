@@ -7,6 +7,7 @@ import com.pacman.GUI.GameRenderer;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.handlers.PickupHandler;
@@ -32,34 +33,14 @@ public class EngineLauncher {
 
     public static void main(String[] args) throws JsonProcessingException {
 
-        String baseuri="https://maze-generator-g24a.onrender.com/api/";
-        int randomSeed=(int) (Math.random() * 1000000);
+        long randomSeed=(long) (Math.random() * 1000000);
         int width=14;
         int height=15;
-        String json="";
-
-        HttpClient client = HttpClient.newHttpClient();
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseuri+"generateMaze?seed="+randomSeed+"&width="+width+"&height="+height))
-                    .GET()
-                    .build();
-
-        try {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() == 200) {
-                json = response.body();
-            } else {
-                System.err.println("Error: " + response.statusCode());
-                return;
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return;
-        }
 
 
-        MazeMap mazeMap = new MazeMap(json);
+        APIHandler apiHandler= new APIHandler();
+
+        MazeMap mazeMap = apiHandler.createNewMaze(width,height,randomSeed);
 
 
         AiRegistry aiRegistry= new AiRegistry();
@@ -77,7 +58,7 @@ public class EngineLauncher {
         gameState.recordPacmanTrail(pacman.getNodeId());
 
         ReplayRepository replayRepository = new JSONReplayRepository();
-        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry);
+        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry, apiHandler);
         GameController gameController = new GameController(gameEngine);
 
         String mazeId = "maze_" + System.currentTimeMillis();
@@ -86,7 +67,7 @@ public class EngineLauncher {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        gameEngine.initializeRecording(mazeId);
+        gameEngine.initializeRecording(randomSeed,width,height);
 
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Pac-Man Group E");
