@@ -23,8 +23,8 @@ public class MazeController {
             @RequestParam(defaultValue = "14") int width,
             @RequestParam(defaultValue = "15") int height,
             @RequestParam(defaultValue = "42") long seed) {
-        
-        return mazeService.generateAndSaveMaze(width, height, seed);
+        mazeService.generateAndSaveMaze(width, height, seed);
+        return mazeService.getMaze(seed);
     }
 
     @GetMapping("/latest")
