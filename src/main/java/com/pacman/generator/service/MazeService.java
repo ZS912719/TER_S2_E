@@ -23,7 +23,7 @@ public class MazeService {
         //int width=w/2;
         //int height=h/2;
 
-        Maze maze = new Maze(width, height);
+        Maze maze = new Maze(w, h);
         MazeGenerator generator = new MazeGenerator(maze, seed);
         JSONGenerator jsonGenerator = new JSONGenerator(generator);
         
