@@ -19,7 +19,7 @@ public class AiRegistry {
         Supplier<GhostAI> supplier =
                 registry.getOrDefault(name, registry.get("Random"));
 
-        return supplier.get(); // ⚡ nouvelle instance à chaque appel
+        return supplier.get();
     }
 
     public Set<String> getAvailableAIs() {
