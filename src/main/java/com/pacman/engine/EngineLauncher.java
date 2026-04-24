@@ -2,10 +2,12 @@ package com.pacman.engine;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.handlers.PickupHandler;
@@ -20,11 +22,27 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+import static java.lang.Math.random;
+
 public class EngineLauncher {
 
-    public static void main(String[] args) {
-        MazeGenerator generator = new MazeGenerator(new Maze(14,15),42);
-        MazeMap mazeMap = MazeMap.fromGenerator(generator);
+    public static void main(String[] args) throws JsonProcessingException {
+
+        long randomSeed=(long) (Math.random() * 1000000);
+        int width=14;
+        int height=15;
+
+
+        APIHandler apiHandler= new APIHandler();
+
+        MazeMap mazeMap = apiHandler.createNewMaze(width,height,randomSeed);
+
+
         AiRegistry aiRegistry= new AiRegistry();
 
 
@@ -40,7 +58,7 @@ public class EngineLauncher {
         gameState.recordPacmanTrail(pacman.getNodeId());
 
         ReplayRepository replayRepository = new JSONReplayRepository();
-        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry);
+        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry, apiHandler);
         GameController gameController = new GameController(gameEngine);
 
         String mazeId = "maze_" + System.currentTimeMillis();
@@ -49,7 +67,7 @@ public class EngineLauncher {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        gameEngine.initializeRecording(mazeId);
+        gameEngine.initializeRecording(randomSeed,width,height);
 
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Pac-Man Group E");

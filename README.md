@@ -1,6 +1,7 @@
 # TER_S2_E - PACMAN
-*Members: Shengxun ZHAO, Benjamin FOULCHER, Thomas LANG*
+Members: Shengxun ZHAO, Benjamin FOULCHER, Thomas LANG
 
-This is the develop branch, please add your modification here.
+*Attention !!! The main branch will be set to "protected" at March 6th 2026, and nobody can push directly to the main branch without a PR reviewd!!!*
 
-**IF YOU WANT TO DEVELOP A NEW FEATURE**, please set up a new branch like "feature/YOUR_FEATURE_NAME" because we can't decide in advance if we will keep the feature.
+**IF YOU WANT TO UPDATE OR CONSULT YOUR RA FILES**, pls go to the **RA** branch.
+

@@ -1,10 +1,12 @@
 // path/to/com/pacman/engine/GameEngine.java
 package com.pacman.engine;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.ai.AiRegistry;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.PickupHandler;
 import com.pacman.engine.model.Direction;
@@ -27,6 +29,7 @@ public class GameEngine {
     private final PickupHandler pickupHandler;
     private WorldFactory worldFactory;
     private final AiRegistry aiRegistry;
+    private final APIHandler apiHandler;
 
     private MazeMap liveMaze;
     private Set<Integer> liveCoins;
@@ -59,13 +62,14 @@ public class GameEngine {
     @Getter
     private boolean comparisonGameOver = false;
 
-    public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg) {
+    public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg, APIHandler apih) {
         this.state = state;
         this.collisionHandler = colHandler;
         this.pickupHandler = pickHandler;
         this.replayRepository = repo;
         this.worldFactory =wF;
         this.aiRegistry=aireg;
+        this.apiHandler=apih;
     }
 
 
@@ -203,7 +207,7 @@ public class GameEngine {
         ReplaySession session = replayRepository.load(path);
         this.metadata = session.getMetadata();
 
-        MazeMap originalMaze = replayRepository.loadMaze(metadata.getMazeFile());
+        MazeMap originalMaze = metadata.getMazeFile();
         state.setMazeMap(originalMaze);
 
         this.worldFactory = new WorldFactory(originalMaze, aiRegistry);
@@ -237,15 +241,17 @@ public class GameEngine {
         this.isReplaying = true;
     }
 
-    public void initializeRecording(String mazeName) {
+    public void initializeRecording(long seed, int width, int height) {
         this.recordedFrames.clear();
         Map<String, String> ghostAIs = new HashMap<>();
         for (Ghost ghost : state.getGhosts()) {
             ghostAIs.put(ghost.getName(), ghost.getAI().getClass().getSimpleName());
         }
         this.metadata = new ReplayMetadata(
-                mazeName,
                 state.getGhosts().size(),
+                width,
+                height,
+                seed,
                 ghostAIs
         );
     }
@@ -303,17 +309,33 @@ public class GameEngine {
         }
     }
 
-    public String getCurrentMazeId() {
-        return (metadata != null) ? metadata.getMazeFile() : "default_maze";
-    }
-
-    public void startNewCustomGame(List<GhostConfig> ghostConfigs,String mazeID){
+    public void startNewCustomGame(List<GhostConfig> ghostConfigs) throws JsonProcessingException {
         this.isReplaying = false;
+        int randomSeed=(int) (Math.random() * 1000000);
+        int width =worldFactory.getWidth();
+        int height = worldFactory.getHeight();
+        MazeMap newMaze = apiHandler.createNewMaze(width, height, randomSeed);
+        state.setMazeMap(newMaze);
+        this.worldFactory = new WorldFactory(newMaze,aiRegistry);
+
+        Pacman tempPacman = worldFactory.createPacman();
+        state.getPacman().setNodeId(tempPacman.getNodeId());
+        state.getPacman().setPreviousNodeId(tempPacman.getNodeId());
+        state.getPacman().setDirection(tempPacman.getDirection());
+        state.setPacmanSpawnNode(tempPacman.getNodeId());
+
+        Set<Integer> newBigCoins = worldFactory.createBigCoins(tempPacman.getNodeId());
+        Set<Integer> newCoins = worldFactory.createCoins(tempPacman.getNodeId(), newBigCoins);
+
+        state.replaceItems(newCoins, newBigCoins);
+
         List<Ghost> newGhosts = worldFactory.createCustomGhosts(ghostConfigs);
         state.getGhosts().clear();
         state.getGhosts().addAll(newGhosts);
-        state.respawnPacman();
-        initializeRecording(mazeID);
+
+        state.clearPacmanTrail();
+        state.recordPacmanTrail(tempPacman.getNodeId());
+        initializeRecording(randomSeed, width, height);
     }
 
     public void startComparison(String replayPath, List<GhostConfig> configs) throws IOException {
