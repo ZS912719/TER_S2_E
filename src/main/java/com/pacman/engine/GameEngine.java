@@ -2,7 +2,7 @@
 package com.pacman.engine;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;

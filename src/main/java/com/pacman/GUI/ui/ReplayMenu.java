@@ -6,7 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.replay.ReplayRepository;
 

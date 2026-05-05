@@ -4,7 +4,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.handlers.APIHandler;
@@ -34,8 +34,8 @@ public class EngineLauncher {
     public static void main(String[] args) throws JsonProcessingException {
 
         long randomSeed=(long) (Math.random() * 1000000);
-        int width=14;
-        int height=15;
+        int width=29;
+        int height=31;
 
 
         APIHandler apiHandler= new APIHandler();

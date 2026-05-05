@@ -15,7 +15,7 @@ import com.pacman.GUI.components.ItemRenderer;
 import com.pacman.GUI.components.WorldRenderer;
 import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.ReplayRepository;
