@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.pacman.GUI.ui.ReplayMenu;
+import com.pacman.engine.ai.pacman.PacmanAI;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.entities.Pacman;
@@ -19,6 +20,8 @@ public class GameController extends InputAdapter{
     private boolean gameStarted = false;
     @Getter
     private float moveCooldown = 0f;
+    @Setter
+    private PacmanAI pacmanAI = null;
 
     public GameController(GameEngine gameEngine) {
         this.gameEngine = gameEngine;
@@ -26,21 +29,31 @@ public class GameController extends InputAdapter{
 
 
     public void update(float delta) {
-        if (gameEngine.isReplaying() || (replayMenu != null && replayMenu.isVisible())) {
+        if (gameEngine.isReplaying() || (replayMenu != null && replayMenu.isVisible()) || gameEngine.isGameOver()) {
             return;
         }
+
         updateInput();
-        if (!gameStarted) {
+        if (pacmanAI == null && !gameStarted) {
             return;
         }
+
         moveCooldown -= delta;
 
         if (moveCooldown <= 0f) {
             Pacman pacman = gameEngine.getState().getPacman();
             pacman.setPreviousNodeId(pacman.getNodeId());
-            boolean turned = gameEngine.movePacman(queuedDirection);
-            if (!turned) {
-                gameEngine.movePacman(pacman.getDirection());
+
+            if (pacmanAI != null) {
+                Direction nextDir = pacmanAI.getNextDirection(pacman, gameEngine.getState());
+                if (nextDir != null) {
+                    gameEngine.movePacman(nextDir);
+                }
+            } else {
+                boolean turned = gameEngine.movePacman(queuedDirection);
+                if (!turned) {
+                    gameEngine.movePacman(pacman.getDirection());
+                }
             }
             moveCooldown += gameEngine.getPacmanMoveInterval();
         }

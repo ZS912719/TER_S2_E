@@ -1,7 +1,7 @@
 package com.pacman.engine.entities;
 
 import com.pacman.engine.model.Direction;
-import com.pacman.engine.ai.GhostAI;
+import com.pacman.engine.ai.ghost.GhostAI;
 import lombok.Getter;
 import lombok.Setter;
 

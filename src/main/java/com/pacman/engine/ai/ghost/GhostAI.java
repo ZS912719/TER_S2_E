@@ -1,4 +1,4 @@
-package com.pacman.engine.ai;
+package com.pacman.engine.ai.ghost;
 
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.GameState;

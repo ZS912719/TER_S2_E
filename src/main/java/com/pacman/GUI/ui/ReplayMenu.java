@@ -6,7 +6,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.pacman.PacmanAI;
+import com.pacman.engine.ai.pacman.PacmanAiRegistry;
+import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.replay.ReplayRepository;
 
@@ -19,13 +22,17 @@ public class ReplayMenu {
     private final ReplayRepository repository;
     private final AiRegistry aiRegistry;
     private final Skin skin;
+    private final PacmanAiRegistry pacmanAiRegistry;
+    private final GameController controller;
     private String selectedReplayForComparison;
 
-    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg) {
+    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg, PacmanAiRegistry pacmanAiRegistry, GameController controller) {
         this.skin = skin;
         this.engine = engine;
         this.repository = repo;
         this.aiRegistry = aiReg;
+        this.pacmanAiRegistry = pacmanAiRegistry;
+        this.controller = controller;
 
         this.table = new Table();
         table.setFillParent(true);
@@ -100,6 +107,11 @@ public class ReplayMenu {
 
         table.add(new Label("CUSTOM GAME SETUP", skin)).colspan(2).pad(20).row();
 
+        table.add(new Label("Pac-Man AI:",skin));
+        final SelectBox<String> pacmanAiSelect = new SelectBox<>(skin);
+        pacmanAiSelect.setItems(pacmanAiRegistry.getAvailableAIs().toArray(new String[0]));
+        table.add(pacmanAiSelect).row();
+
 
         table.add(new Label("Number Ghosts:", skin));
         final SelectBox<Integer> countSelect = new SelectBox<>(skin);
@@ -134,6 +146,10 @@ public class ReplayMenu {
         startBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                String selectedPacmanAI= pacmanAiSelect.getSelected();
+                PacmanAI pacmanAI= pacmanAiRegistry.createAI(selectedPacmanAI);
+                controller.setPacmanAI(pacmanAI);
+
                 List<GhostConfig> configs = new ArrayList<>();
                 String[] colors = {"Blue", "Pink", "Green", "White"};
 

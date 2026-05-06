@@ -2,7 +2,7 @@
 package com.pacman.engine;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
@@ -61,6 +61,10 @@ public class GameEngine {
     private int comparisonSteps = 0;
     @Getter
     private boolean comparisonGameOver = false;
+    @Getter
+    private final Set<Integer> visitedNodesByGhosts = new HashSet<>();
+    @Getter
+    private boolean gameOver=false;
 
     public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg, APIHandler apih) {
         this.state = state;
@@ -75,6 +79,13 @@ public class GameEngine {
 
 
     public void update(float delta) {
+        if(gameOver){
+            return;
+        }
+        if(state.isWin()||state.isLoss()){
+            gameOver=true;
+            return;
+        }
         if (isReplaying) {
             if (!replayPaused && !comparisonGameOver) {
                 frameAccumulator += replaySpeed;
@@ -125,6 +136,7 @@ public class GameEngine {
                 Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
                 moveGhost(ghost, nextDir);
             }
+            visitedNodesByGhosts.add(ghost.getNodeId());
         }
     }
 
@@ -311,6 +323,7 @@ public class GameEngine {
 
     public void startNewCustomGame(List<GhostConfig> ghostConfigs) throws JsonProcessingException {
         this.isReplaying = false;
+        this.gameOver=false;
         int randomSeed=(int) (Math.random() * 1000000);
         int width =worldFactory.getWidth();
         int height = worldFactory.getHeight();
@@ -327,6 +340,7 @@ public class GameEngine {
         Set<Integer> newBigCoins = worldFactory.createBigCoins(tempPacman.getNodeId());
         Set<Integer> newCoins = worldFactory.createCoins(tempPacman.getNodeId(), newBigCoins);
 
+        state.resetLives();
         state.replaceItems(newCoins, newBigCoins);
 
         List<Ghost> newGhosts = worldFactory.createCustomGhosts(ghostConfigs);
@@ -363,5 +377,8 @@ public class GameEngine {
 
     public float getPacmanMoveInterval() {
         return moveInterval;
+    }
+    public boolean isWin(){
+        return state.isWin();
     }
 }

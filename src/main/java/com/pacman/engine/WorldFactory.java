@@ -1,12 +1,11 @@
 package com.pacman.engine;
-import com.pacman.engine.ai.AiRegistry;
-import com.pacman.engine.ai.GhostAI;
+import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.ghost.GhostAI;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.model.MazeMap;
-import lombok.Setter;
 
 import java.util.*;
 

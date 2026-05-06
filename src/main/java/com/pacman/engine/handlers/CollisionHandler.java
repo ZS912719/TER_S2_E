@@ -11,8 +11,12 @@ public class CollisionHandler {
             if (ghost.getNodeId() == pacmanNode) {
                 if (state.areGhostsEdible()) {
                     ghost.respawn();
+                    state.incrementGhostsEatenCount();
                 } else {
-                    state.respawnPacman();
+                    state.loseLife();
+                    if(!state.isLoss()){
+                        state.respawnPacman();
+                    }
                 }
                 return;
             }
@@ -26,7 +30,9 @@ public class CollisionHandler {
             if (ghost.getNodeId() == pacmanNode) {
                 if (state.areGhostsEdible()) {
                     ghost.respawn();
+                    state.incrementGhostsEatenCount();
                 } else {
+                    state.respawnPacman();
                     return true;
                 }
 

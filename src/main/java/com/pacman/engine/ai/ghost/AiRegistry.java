@@ -1,4 +1,4 @@
-package com.pacman.engine.ai;
+package com.pacman.engine.ai.ghost;
 
 import java.util.HashMap;
 import java.util.Map;
