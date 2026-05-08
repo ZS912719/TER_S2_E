@@ -11,19 +11,25 @@ public class PacmanAIRegistry {
 
     public PacmanAIRegistry() {
         // Register all available Pacman AIs
+        registry.put("Human", () -> null);
         registry.put("Basic", BasicAI::new);
         registry.put("Tactical", TacticalAI::new);
+        registry.put("Random", RandomPacmanAI::new);
+        registry.put("Greedy",GreedyPacmanAI::new);
+        registry.put("Survival", SurvivalPacmanAI::new);
+        registry.put("Lurer",StrategicLurerPacmanAI::new);
+        registry.put("Commander",ZoningCommanderPacmanAI::new );
     }
 
     /**
      * Creates a new instance of the specified Pacman AI.
-     * Defaults to "Basic" if the given name is not found in the registry.
+     * Defaults to "Human" if the given name is not found in the registry.
      *
      * @param name The name of the AI type to instantiate.
      * @return A new instance of a class implementing PacmanAI.
      */
     public PacmanAI createAI(String name) {
-        Supplier<PacmanAI> supplier = registry.getOrDefault(name, registry.get("Basic"));
+        Supplier<PacmanAI> supplier = registry.getOrDefault(name, registry.get("Human"));
         return supplier.get();
     }
 

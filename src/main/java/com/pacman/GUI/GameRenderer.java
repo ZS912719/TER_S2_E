@@ -17,7 +17,7 @@ import com.pacman.GUI.components.WorldRenderer;
 import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
 import com.pacman.engine.ai.ghost.AiRegistry;
-import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.ReplayRepository;
@@ -39,19 +39,19 @@ public class GameRenderer extends ApplicationAdapter {
     private final ReplayRepository replayRepository;
     private com.badlogic.gdx.graphics.glutils.ShapeRenderer shapeRenderer;
     private final AiRegistry aiRegistry;
-    private final PacmanAiRegistryThomas pacmanAiRegistry;
+    private final PacmanAIRegistry pacmanAIRegistry;
 
 
     private Stage uiStage;
 
-    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo, AiRegistry aiRegistry, PacmanAiRegistryThomas pacmanAiRegistry) {
+    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo, AiRegistry aiRegistry, PacmanAIRegistry pacmanAIRegistry) {
         this.mazeMap = mazeMap;
         this.gameState = gameState;
         this.gameEngine = gameEngine;
         this.controller = controller;
         this.replayRepository=repo;
         this.aiRegistry = aiRegistry;
-        this.pacmanAiRegistry = pacmanAiRegistry;
+        this.pacmanAIRegistry = pacmanAIRegistry;
     }
 
     @Override
@@ -62,7 +62,7 @@ public class GameRenderer extends ApplicationAdapter {
         uiStage = new Stage(new ScreenViewport());
         Skin skin = new Skin(Gdx.files.internal("assets/ui/uiskin.json"));
 
-        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository, aiRegistry, pacmanAiRegistry, controller);
+        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository, aiRegistry, pacmanAIRegistry, controller);
         controller.setReplayMenu(replayMenu);
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(uiStage);

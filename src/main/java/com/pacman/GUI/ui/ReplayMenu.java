@@ -8,7 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.ai.pacman.PacmanAI;
-import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.replay.ReplayRepository;
@@ -22,16 +22,16 @@ public class ReplayMenu {
     private final ReplayRepository repository;
     private final AiRegistry aiRegistry;
     private final Skin skin;
-    private final PacmanAiRegistryThomas pacmanAiRegistry;
+    private final PacmanAIRegistry pacmanAIRegistry;
     private final GameController controller;
     private String selectedReplayForComparison;
 
-    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg, PacmanAiRegistryThomas pacmanAiRegistry, GameController controller) {
+    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg, PacmanAIRegistry pacmanAIRegistry, GameController controller) {
         this.skin = skin;
         this.engine = engine;
         this.repository = repo;
         this.aiRegistry = aiReg;
-        this.pacmanAiRegistry = pacmanAiRegistry;
+        this.pacmanAIRegistry = pacmanAIRegistry;
         this.controller = controller;
 
         this.table = new Table();
@@ -109,7 +109,7 @@ public class ReplayMenu {
 
         table.add(new Label("Pac-Man AI:",skin));
         final SelectBox<String> pacmanAiSelect = new SelectBox<>(skin);
-        pacmanAiSelect.setItems(pacmanAiRegistry.getAvailableAIs().toArray(new String[0]));
+        pacmanAiSelect.setItems(pacmanAIRegistry.getAvailableAIs().toArray(new String[0]));
         table.add(pacmanAiSelect).row();
 
 
@@ -147,7 +147,7 @@ public class ReplayMenu {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
                 String selectedPacmanAI= pacmanAiSelect.getSelected();
-                PacmanAI pacmanAI= pacmanAiRegistry.createAI(selectedPacmanAI);
+                PacmanAI pacmanAI= pacmanAIRegistry.createAI(selectedPacmanAI);
                 controller.setPacmanAI(pacmanAI);
 
                 List<GhostConfig> configs = new ArrayList<>();

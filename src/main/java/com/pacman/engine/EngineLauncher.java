@@ -5,7 +5,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
 import com.pacman.engine.ai.ghost.AiRegistry;
-import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.handlers.APIHandler;
@@ -29,19 +29,18 @@ public class EngineLauncher {
         int width=29;
         int height=31;
 
-
         APIHandler apiHandler= new APIHandler();
 
         MazeMap mazeMap = apiHandler.createNewMaze(width,height,randomSeed);
 
 
         AiRegistry aiRegistry= new AiRegistry();
-        PacmanAiRegistryThomas pacmanAiRegistry = new PacmanAiRegistryThomas();
+        PacmanAIRegistry pacmanAIRegistry = new PacmanAIRegistry();
 
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
         // Pacman pacman = factory.createPacman();
-        Pacman pacman = factory.createAIPacman("Tactical");
+        Pacman pacman = factory.createAIPacman("Survival");
 
         List<Ghost> ghosts = factory.createGhosts();
 
@@ -69,7 +68,7 @@ public class EngineLauncher {
         config.setForegroundFPS(60);
 
         new Lwjgl3Application(
-                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository,aiRegistry,pacmanAiRegistry),
+                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository,aiRegistry,pacmanAIRegistry),
                 config
         );
     }
