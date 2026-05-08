@@ -5,9 +5,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
 import com.pacman.engine.ai.ghost.AiRegistry;
-import com.pacman.engine.ai.pacman.BaselinePacmanAI;
-import com.pacman.engine.ai.pacman.PacmanAI;
-import com.pacman.engine.ai.pacman.PacmanAiRegistry;
+import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.handlers.APIHandler;
@@ -38,7 +36,7 @@ public class EngineLauncher {
 
 
         AiRegistry aiRegistry= new AiRegistry();
-        PacmanAiRegistry pacmanAiRegistry = new PacmanAiRegistry();
+        PacmanAiRegistryThomas pacmanAiRegistry = new PacmanAiRegistryThomas();
 
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 

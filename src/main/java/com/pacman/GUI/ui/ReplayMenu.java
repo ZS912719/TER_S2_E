@@ -8,7 +8,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.ai.pacman.PacmanAI;
-import com.pacman.engine.ai.pacman.PacmanAiRegistry;
+import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.replay.ReplayRepository;
@@ -22,11 +22,11 @@ public class ReplayMenu {
     private final ReplayRepository repository;
     private final AiRegistry aiRegistry;
     private final Skin skin;
-    private final PacmanAiRegistry pacmanAiRegistry;
+    private final PacmanAiRegistryThomas pacmanAiRegistry;
     private final GameController controller;
     private String selectedReplayForComparison;
 
-    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg, PacmanAiRegistry pacmanAiRegistry, GameController controller) {
+    public ReplayMenu(Stage stage, Skin skin, GameEngine engine, ReplayRepository repo, AiRegistry aiReg, PacmanAiRegistryThomas pacmanAiRegistry, GameController controller) {
         this.skin = skin;
         this.engine = engine;
         this.repository = repo;

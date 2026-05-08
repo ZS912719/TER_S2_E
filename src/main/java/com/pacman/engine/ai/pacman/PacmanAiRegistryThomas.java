@@ -5,10 +5,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-public class PacmanAiRegistry {
+public class PacmanAiRegistryThomas {
     private final Map<String, Supplier<PacmanAI>> registry = new HashMap<>();
 
-    public PacmanAiRegistry() {
+    public PacmanAiRegistryThomas() {
         registry.put("Human", () -> null);
         registry.put("Baseline", BaselinePacmanAI::new);
         registry.put("Random", RandomPacmanAI::new);

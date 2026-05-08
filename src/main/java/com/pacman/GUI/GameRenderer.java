@@ -17,7 +17,7 @@ import com.pacman.GUI.components.WorldRenderer;
 import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
 import com.pacman.engine.ai.ghost.AiRegistry;
-import com.pacman.engine.ai.pacman.PacmanAiRegistry;
+import com.pacman.engine.ai.pacman.PacmanAiRegistryThomas;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.ReplayRepository;
@@ -39,12 +39,12 @@ public class GameRenderer extends ApplicationAdapter {
     private final ReplayRepository replayRepository;
     private com.badlogic.gdx.graphics.glutils.ShapeRenderer shapeRenderer;
     private final AiRegistry aiRegistry;
-    private final PacmanAiRegistry pacmanAiRegistry;
+    private final PacmanAiRegistryThomas pacmanAiRegistry;
 
 
     private Stage uiStage;
 
-    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo, AiRegistry aiRegistry, PacmanAiRegistry pacmanAiRegistry) {
+    public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo, AiRegistry aiRegistry, PacmanAiRegistryThomas pacmanAiRegistry) {
         this.mazeMap = mazeMap;
         this.gameState = gameState;
         this.gameEngine = gameEngine;
