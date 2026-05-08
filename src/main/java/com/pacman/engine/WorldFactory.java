@@ -2,6 +2,7 @@ package com.pacman.engine;
 import com.pacman.engine.ai.ghost.AiRegistry;
 import com.pacman.engine.ai.ghost.GhostAI;
 import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.GhostConfig;
@@ -14,10 +15,12 @@ public class WorldFactory {
 
         private final MazeMap map;
         private final AiRegistry aiRegistry;
+        private final PacmanAIRegistry pacmanAiRegistry;
 
         public WorldFactory(MazeMap map, AiRegistry aiReg) {
             this.map = map;
             this.aiRegistry=aiReg;
+            this.pacmanAiRegistry = new PacmanAIRegistry();
         }
 
         public Pacman createPacman() {
@@ -25,12 +28,19 @@ public class WorldFactory {
             return new Pacman(startNode, Direction.LEFT);
         }
 
+        public Pacman createAIPacman(String aiType){
+            int startNode = findPacmanSpawnBelowGhostHouse();
+            Pacman pacman = new Pacman(startNode, Direction.LEFT);
+            pacman.setPacmanAI(pacmanAiRegistry.createAI(aiType));
+            return pacman;
+        }
+
         public List<Ghost> createGhosts() {
             List<GhostConfig> defaults = Arrays.asList(
-                    new GhostConfig("Blue", "Random"),
-                    new GhostConfig("Pink", "Random"),
-                    new GhostConfig("Green", "Random"),
-                    new GhostConfig("White", "Random")
+                new GhostConfig("Blue", "Random"),
+                new GhostConfig("Pink", "Random"),
+                new GhostConfig("Green", "Random"),
+                new GhostConfig("White", "Random")
             );
             return createCustomGhosts(defaults);
         }

@@ -32,28 +32,30 @@ public class GameController extends InputAdapter{
         if (gameEngine.isReplaying() || (replayMenu != null && replayMenu.isVisible()) || gameEngine.isGameOver()) {
             return;
         }
-
-        updateInput();
-        if (pacmanAI == null && !gameStarted) {
+        
+        Pacman pacman = gameEngine.getState().getPacman();
+        
+        if (pacman.getPacmanAI() != null) {
+            gameStarted = true;
+        } else {
+            updateInput();
+        }
+        
+        if (!gameStarted) {
             return;
         }
 
         moveCooldown -= delta;
 
         if (moveCooldown <= 0f) {
-            Pacman pacman = gameEngine.getState().getPacman();
+            if (pacman.getPacmanAI() != null) {
+                queuedDirection = pacman.getPacmanAI().getNextDirection(pacman, gameEngine.getState());
+            }
+            
             pacman.setPreviousNodeId(pacman.getNodeId());
-
-            if (pacmanAI != null) {
-                Direction nextDir = pacmanAI.getNextDirection(pacman, gameEngine.getState());
-                if (nextDir != null) {
-                    gameEngine.movePacman(nextDir);
-                }
-            } else {
-                boolean turned = gameEngine.movePacman(queuedDirection);
-                if (!turned) {
-                    gameEngine.movePacman(pacman.getDirection());
-                }
+            boolean turned = gameEngine.movePacman(queuedDirection);
+            if (!turned) {
+                gameEngine.movePacman(pacman.getDirection());
             }
             moveCooldown += gameEngine.getPacmanMoveInterval();
         }
