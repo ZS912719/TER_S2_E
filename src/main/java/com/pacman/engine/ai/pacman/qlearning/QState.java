@@ -12,4 +12,6 @@ public record QState(
     boolean isGhostClose,
     boolean isPowered,
     Direction closestCoinDirection
-) implements Serializable {}
+) implements Serializable {
+    private static final long serialVersionUID = 1L;
+}

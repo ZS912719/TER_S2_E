@@ -9,6 +9,7 @@ import java.io.FileOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.IOException;
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +18,9 @@ import java.util.Map;
  * Core Q-Table implementation for Q-Learning.
  * Maintains a multidimensional matrix: DesireType -> QState -> Direction -> Q-Value (Double)
  */
-public class QTable {
+public class QTable implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private final double alpha; // Learning Rate: determines the weight of new information
     private final double gamma; // Discount Factor: determines the importance of future rewards
 

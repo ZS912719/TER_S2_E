@@ -53,6 +53,8 @@ public class GameController extends InputAdapter{
             if (!turned) {
                 gameEngine.movePacman(pacman.getDirection());
             }
+            
+            pacman.rememberTrailNode(pacman.getNodeId());
             moveCooldown += gameEngine.getPacmanMoveInterval();
         }
     }
