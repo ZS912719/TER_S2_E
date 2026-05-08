@@ -48,9 +48,9 @@ public class EngineLauncher {
 
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
-        Pacman pacman = factory.createPacman();
-        // Pacman pacman = factory.createAIPacman("Tactical");
-        
+        // Pacman pacman = factory.createPacman();
+        Pacman pacman = factory.createAIPacman("Tactical");
+
         List<Ghost> ghosts = factory.createGhosts();
 
         Set<Integer> bigCoins = new HashSet<>(factory.createBigCoins(pacman.getNodeId()));
