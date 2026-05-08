@@ -12,6 +12,10 @@ public class PacmanAiRegistry {
         registry.put("Human", () -> null);
         registry.put("Baseline", BaselinePacmanAI::new);
         registry.put("Random", RandomPacmanAI::new);
+        registry.put("Greedy",GreedyPacmanAI::new);
+        registry.put("Survival", SurvivalPacmanAI::new);
+        registry.put("Lurer",StrategicLurerPacmanAI::new);
+        registry.put("Commander",ZoningCommanderPacmanAI::new );
     }
 
     public PacmanAI createAI(String name) {

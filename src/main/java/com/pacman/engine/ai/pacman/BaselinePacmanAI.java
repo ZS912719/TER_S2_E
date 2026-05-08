@@ -159,7 +159,7 @@ public class BaselinePacmanAI implements PacmanAI {
         }
 
         if (currentDirection != null && possibleDirections.size() > 1) {
-            possibleDirections.remove(currentDirection.opposite());
+            possibleDirections.remove(currentDirection.getOpposite());
         }
         return possibleDirections;
     }

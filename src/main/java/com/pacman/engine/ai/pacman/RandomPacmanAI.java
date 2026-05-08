@@ -34,7 +34,7 @@ public class RandomPacmanAI implements PacmanAI {
         }
 
         if (possibleDirections.size() > 1 && pacman.getDirection() != null) {
-            possibleDirections.remove(pacman.getDirection().opposite());
+            possibleDirections.remove(pacman.getDirection().getOpposite());
         }
 
         return possibleDirections.get(random.nextInt(possibleDirections.size()));
