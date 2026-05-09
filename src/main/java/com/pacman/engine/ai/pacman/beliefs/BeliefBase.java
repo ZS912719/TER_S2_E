@@ -8,6 +8,7 @@ import com.pacman.engine.model.MazeMap;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.Queue;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,14 +30,16 @@ public class BeliefBase {
         int pacmanNode = state.getPacman().getNodeId();
 
         // 1. Analyze Ghost threats (ignoring those still in the ghost house)
-        Set<Integer> ghostNodes = state.getGhosts().stream()
+        Set<Integer> activeGhosts = state.getGhosts().stream()
                 .filter(g -> !g.isInsideGhostHouse())
                 .map(Ghost::getNodeId)
                 .collect(Collectors.toSet());
 
-        BFSResult ghostResult = findClosestTarget(state, pacmanNode, ghostNodes);
+        BFSResult ghostResult = findClosestTarget(state, pacmanNode, activeGhosts);
         Direction ghostDir = ghostResult != null ? ghostResult.direction() : null;
         boolean ghostClose = ghostResult != null && ghostResult.distance() <= 3;
+
+        boolean cornered = isPacmanCornered(state, pacmanNode, activeGhosts, 5);
 
         // 2. Assess Pacman's current power state
         boolean powered = state.getPacman().isPowered();
@@ -44,11 +47,10 @@ public class BeliefBase {
         // 3. Locate the nearest objective (regular coins + power pellets)
         Set<Integer> coinNodes = new HashSet<>(state.getCoins());
         coinNodes.addAll(state.getBigCoins());
-        
         BFSResult coinResult = findClosestTarget(state, pacmanNode, coinNodes);
         Direction coinDir = coinResult != null ? coinResult.direction() : null;
 
-        return new QState(ghostDir, ghostClose, powered, coinDir, isFleeing);
+        return new QState(ghostDir, ghostClose, powered, coinDir, isFleeing, cornered);
     }
 
     /**
@@ -93,6 +95,54 @@ public class BeliefBase {
             }
         }
         return null;
+    }
+    private boolean isPacmanCornered(GameState state, int startNode, Set<Integer> ghostNodes, int dangerRadius) {
+        if (ghostNodes.isEmpty()) return false;
+        
+        Set<Direction> dangerDirections = new HashSet<>();
+        
+        for (Direction initialDir : Direction.values()) {
+            Integer neighbor = state.getMazeMap().getNeighborInDirection(startNode, initialDir);
+            if (neighbor != null) {
+                if (isGhostInPath(state, neighbor, ghostNodes, dangerRadius - 1, startNode)) {
+                    dangerDirections.add(initialDir);
+                }
+            }
+        }
+        
+        return dangerDirections.size() >= 2;
+    }
+
+    private boolean isGhostInPath(GameState state, int startNode, Set<Integer> ghostNodes, int maxDepth, int ignoreNode) {
+        if (ghostNodes.contains(startNode)) return true;
+        if (maxDepth <= 0) return false;
+
+        Queue<Integer> queue = new LinkedList<>();
+        Set<Integer> visited = new HashSet<>();
+        
+        queue.add(startNode);
+        visited.add(startNode);
+        visited.add(ignoreNode);
+        
+        int currentDepth = 0;
+        while (!queue.isEmpty() && currentDepth < maxDepth) {
+            int size = queue.size();
+            for (int i = 0; i < size; i++) {
+                int curr = queue.poll();
+                
+                if (ghostNodes.contains(curr)) return true;
+                
+                for (Direction dir : Direction.values()) {
+                    Integer neighbor = state.getMazeMap().getNeighborInDirection(curr, dir);
+                    if (neighbor != null && !visited.contains(neighbor)) {
+                        visited.add(neighbor);
+                        queue.add(neighbor);
+                    }
+                }
+            }
+            currentDepth++;
+        }
+        return false;
     }
 
     // Data records to hold multi-value returns during analysis
