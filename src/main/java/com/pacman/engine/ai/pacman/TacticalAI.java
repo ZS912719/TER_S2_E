@@ -3,6 +3,9 @@ package com.pacman.engine.ai.pacman;
 import com.pacman.engine.GameState;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
+
+import lombok.Getter;
+
 import com.pacman.engine.ai.pacman.beliefs.BeliefBase;
 import com.pacman.engine.ai.pacman.desires.Desire;
 import com.pacman.engine.ai.pacman.desires.DesireType;
@@ -27,6 +30,8 @@ public class TacticalAI implements PacmanAI {
 
     private final BeliefBase beliefBase;
     private QTable qTable; 
+
+    @Getter
     private final QPolicy qPolicy;
     
     // Intent library (Adheres to OCP, just put new desires into the map)
@@ -53,8 +58,8 @@ public class TacticalAI implements PacmanAI {
         loadQTableOrDefault(alpha, gamma);
 
         // Initialize epsilon-greedy strategy
-        this.qPolicy = new QPolicy(1.0, 0.995, 0.05);
-        
+        this.qPolicy = new QPolicy(1.0, 0.99, 0.05); //TODO: modify epsilon value here
+
         // Register all supported desires
         this.desires = new HashMap<>();
         this.desires.put(DesireType.GREED, new GreedDesire());
@@ -75,39 +80,15 @@ public class TacticalAI implements PacmanAI {
      */
     public Direction getNextDirection(Pacman pacman, GameState state) {
         // 1. Perception and abstraction: reduce dimensionality via BeliefBase
-        QState currentState = beliefBase.extractDiscreteState(state);
+        boolean isCurrentlyFleeing = (fleeCooldown > 0);
+        QState currentState = beliefBase.extractDiscreteState(state, isCurrentlyFleeing);
         
         // Get all valid movement directions from the current node
         List<Direction> possibleActions = getLegalActions(pacman, state);
 
         // 2. Settlement and learning: update past decision value via Bellman equation (TD-Learning)
         if (lastState != null && lastAction != null && lastDesire != null) {
-            double reward = lastDesire.evaluateReward(lastState, currentState, lastAction);
-
-            // Intrinsic Motivation (Exploration Bonus & Loop Penalty)
-            List<Integer> trail = pacman.getTrackedTrail();
-            boolean isLoop = false;
-            
-            if (trail.size() > 1) {
-                List<Integer> pastTrail = trail.subList(0, trail.size() - 1);
-                isLoop = pastTrail.contains(pacman.getNodeId());
-            }
-
-            if (isLoop) {
-                // Escalate penalty if it loops during a chase to prevent corner traps
-                if (lastDesire.getType() == DesireType.SURVIVAL) {
-                    reward -= 5.0; // Panic penalty
-                } else {
-                    reward -= 2.0; // Standard loop penalty
-                }
-            } else {
-                reward += 0.5; // Exploration bonus
-                
-                // Momentum bonus: encourage moving in straight lines, reducing zigzag oscillations
-                if (lastAction != null && lastAction == previousAction) {
-                    reward += 0.2;
-                }
-            }
+            double reward = lastDesire.calculateCombinedReward(pacman, lastState, currentState, lastAction, previousAction);
 
             // Log the learning process for observation
             System.out.printf("[AI-Learning] Settled last action from desire %s, Reward: %.2f%n", lastDesire.getType(), reward);
@@ -207,6 +188,50 @@ public class TacticalAI implements PacmanAI {
         } catch (IOException e) {
             System.err.println("[TacticalAI] Failed to save memory. Reason: " + e.getMessage());
         }
+    }
+
+    private boolean episodeOver = false;
+
+    public boolean isEpisodeOver() {
+        return episodeOver;
+    }
+
+@Override
+    public void onRespawn() {
+        if (lastState != null && lastAction != null && lastDesire != null) {
+            double deathPenalty = -500.0; 
+            
+            qTable.updateQValue(
+                lastDesire.getType(), 
+                lastState, 
+                lastAction, 
+                null, 
+                deathPenalty, 
+                new ArrayList<>()
+            );
+            System.out.printf("[TacticalAI] AI Died! Severely penalized last action (%s). Penalty: %.2f%n", lastAction, deathPenalty);
+        }
+
+        this.lastState = null;
+        this.lastAction = null;
+        this.lastDesire = null;
+        this.previousAction = null;
+        this.fleeCooldown = 0;
+
+        this.qPolicy.decayEpsilon();
+        this.episodeOver = true; 
+        System.out.printf("[TacticalAI] Episode Terminated (Death). Epsilon: %.4f%n", qPolicy.getEpsilon());
+        System.out.println("[TacticalAI] AI memory cleared due to respawn. Ready for new episode.");
+    }
+
+    public void prepareForNewEpisode() {
+        this.episodeOver = false;
+
+        this.lastState = null;
+        this.lastAction = null;
+        this.lastDesire = null;
+        this.previousAction = null;
+        this.fleeCooldown = 0;
     }
     
 }

@@ -6,4 +6,5 @@ import com.pacman.engine.model.Direction;
 
 public interface PacmanAI {
     Direction getNextDirection(Pacman pacman, GameState state);
+    default void onRespawn() {}
 }

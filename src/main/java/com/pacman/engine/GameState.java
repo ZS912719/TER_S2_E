@@ -116,6 +116,10 @@ public class GameState {
 
         clearPacmanTrail();
         recordPacmanTrail(pacmanSpawnNode);
+
+        if (pacman.getPacmanAI() != null) {
+            pacman.getPacmanAI().onRespawn();
+        }
     }
     public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
         this.coins.clear();

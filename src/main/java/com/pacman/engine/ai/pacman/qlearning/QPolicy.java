@@ -54,4 +54,8 @@ public class QPolicy {
             epsilon *= epsilonDecay;
         }
     }
+    
+    public double getEpsilon() {
+        return this.epsilon;
+    }
 }
