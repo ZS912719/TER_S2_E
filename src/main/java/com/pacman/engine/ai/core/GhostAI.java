@@ -1,3 +1,4 @@
+
 package com.pacman.engine.ai.core;
 
 import com.pacman.engine.model.Direction;

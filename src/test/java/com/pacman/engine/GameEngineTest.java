@@ -2,6 +2,8 @@
 
 import com.pacman.engine.ai.core.AiRegistry;
 import com.pacman.engine.ai.core.GhostAI;
+import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.ghost.GhostAI;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;

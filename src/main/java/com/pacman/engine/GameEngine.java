@@ -69,6 +69,10 @@ public class GameEngine {
     private int comparisonSteps = 0;
     @Getter
     private boolean comparisonGameOver = false;
+    @Getter
+    private final Set<Integer> visitedNodesByGhosts = new HashSet<>();
+    @Getter
+    private boolean gameOver=false;
 
     public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg, APIHandler apih) {
         this.state = state;
@@ -83,6 +87,13 @@ public class GameEngine {
 
 
     public void update(float delta) {
+        if(gameOver){
+            return;
+        }
+        if(state.isWin()||state.isLoss()){
+            gameOver=true;
+            return;
+        }
         if (isReplaying) {
             if (!replayPaused && !comparisonGameOver) {
                 frameAccumulator += replaySpeed;
@@ -120,7 +131,7 @@ public class GameEngine {
 
     public void updateGhosts() {
 
-        // 1. PERCEPTION + mise à jour des cartes internes
+        // 1. Perception + mise à jour des cartes internes
         for (Ghost ghost : state.getGhosts()) {
             perceptionService.computePerception(ghost, state);
         }
@@ -137,36 +148,46 @@ public class GameEngine {
         // 3. Choix des directions + application du mouvement
         for (Ghost ghost : state.getGhosts()) {
 
-            if (ghost.hasForcedExitStep()) {
-                Integer next = ghost.nextForcedExitNode();
+            if (ghost.isInsideGhostHouse() && ghost.hasForcedExitStep()) {
+                Integer nextNode = ghost.nextForcedExitNode();
 
-                if (next != null) {
+                if (nextNode != null) {
                     ghost.setPreviousNodeId(ghost.getNodeId());
-                    ghost.setNodeId(next);
+
+                    Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
+                    ghost.setDirection(nextDir);
+
+                    ghost.setNodeId(nextNode);
                     ghost.pollNextForcedExitNode();
 
-                    ghost.rememberRecentNode(next);
+                    if (!ghost.hasForcedExitStep()) {
+                        ghost.setInsideGhostHouse(false);
+                    }
+
+                    ghost.rememberRecentNode(nextNode);
+                    ghost.rememberTrailNode(nextNode);
+
+                    visitedNodesByGhosts.add(ghost.getNodeId());
                     continue;
                 }
             }
 
-            Direction nextDirection = ghost.getAI().getNextDirection(ghost, state);
+            Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
 
-            Integer nextNode = getNextNodeForGhost(ghost, nextDirection);
+            Integer nextNode = getNextNodeForGhost(ghost, nextDir);
 
             if (nextNode != null) {
                 ghost.setPreviousNodeId(ghost.getNodeId());
                 ghost.setNodeId(nextNode);
-                ghost.setDirection(nextDirection);
+                ghost.setDirection(nextDir);
 
                 ghost.rememberTrailNode(nextNode);
                 ghost.rememberRecentNode(nextNode);
             }
-        }
 
-        // 4. Éjection après mouvement si un TrueGhost n'est plus en phasing mais reste dans un mur
-        for (Ghost ghost : state.getGhosts()) {
             ejectGhostIfStuckInWall(ghost);
+
+            visitedNodesByGhosts.add(ghost.getNodeId());
         }
     }
 
@@ -423,6 +444,7 @@ public class GameEngine {
 
     public void startNewCustomGame(List<GhostConfig> ghostConfigs) throws JsonProcessingException {
         this.isReplaying = false;
+        this.gameOver=false;
         int randomSeed=(int) (Math.random() * 1000000);
         int width =worldFactory.getWidth();
         int height = worldFactory.getHeight();
@@ -439,6 +461,7 @@ public class GameEngine {
         Set<Integer> newBigCoins = worldFactory.createBigCoins(tempPacman.getNodeId());
         Set<Integer> newCoins = worldFactory.createCoins(tempPacman.getNodeId(), newBigCoins);
 
+        state.resetLives();
         state.replaceItems(newCoins, newBigCoins);
 
         List<Ghost> newGhosts = worldFactory.createCustomGhosts(ghostConfigs);
@@ -475,5 +498,8 @@ public class GameEngine {
 
     public float getPacmanMoveInterval() {
         return moveInterval;
+    }
+    public boolean isWin(){
+        return state.isWin();
     }
 }

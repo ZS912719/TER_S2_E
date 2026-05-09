@@ -1,5 +1,6 @@
 package com.pacman.engine.ai.movement;
 
+
 import com.pacman.engine.GameState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.model.Direction;

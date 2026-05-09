@@ -20,8 +20,13 @@ public class GameState {
     @Getter
     private final List<Ghost> ghosts;
 
+    @Getter
+    private int lives = 3;
+
     private final Set<Integer> coins;
     private final Set<Integer> bigCoins;
+    @Getter
+    private int ghostsEatenCount;
     @Getter
     private int collectedCoinsCount;
     private float powerModeTimer;
@@ -30,6 +35,7 @@ public class GameState {
     private static final int MAX_TRAIL_SIZE = 20;
 
     private final SocialBoard socialBoard = new SocialBoard();
+    private final Set<Integer> visitedNodesByPacman;
 
     public GameState(MazeMap mazeMap,
                      Pacman pacman,
@@ -41,9 +47,11 @@ public class GameState {
         this.ghosts = new ArrayList<>(ghosts);
         this.coins = new HashSet<>(coins);
         this.bigCoins = new HashSet<>(bigCoins);
+        this.ghostsEatenCount = 0;
         this.collectedCoinsCount = 0;
         this.powerModeTimer = 0f;
         this.pacmanSpawnNode = pacman.getNodeId();
+        this.visitedNodesByPacman = new HashSet<>();
     }
 
     public Set<Integer> getCoins() {
@@ -75,6 +83,10 @@ public class GameState {
         }
     }
 
+    public void incrementGhostsEatenCount() {
+        ghostsEatenCount++;
+    }
+
     public void activatePowerMode(float durationSeconds) {
         powerModeTimer = durationSeconds;
         pacman.setPowered(true);
@@ -104,6 +116,10 @@ public class GameState {
 
         clearPacmanTrail();
         recordPacmanTrail(pacmanSpawnNode);
+
+        if (pacman.getPacmanAI() != null) {
+            pacman.getPacmanAI().onRespawn();
+        }
     }
     public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
         this.coins.clear();
@@ -116,6 +132,7 @@ public class GameState {
         if (!pacmanTrail.isEmpty() && pacmanTrail.peekLast() == nodeId) {
             return;
         }
+        visitedNodesByPacman.add(nodeId);
 
         pacmanTrail.addLast(nodeId);
 
@@ -130,10 +147,31 @@ public class GameState {
 
     public void clearPacmanTrail() {
         pacmanTrail.clear();
+        visitedNodesByPacman.clear();
+    }
+
+    public Set<Integer> getVisitedNodesByPacman() {
+        return Collections.unmodifiableSet(visitedNodesByPacman);
     }
 
     public SocialBoard getSocialBoard() {
         return socialBoard;
+    }
+
+    public boolean isWin(){
+        return coins.isEmpty() && bigCoins.isEmpty();
+    }
+
+    public boolean isLoss(){
+        return lives <=0;
+    }
+
+    public void loseLife(){
+        lives--;
+    }
+
+    public void resetLives(){
+        this.lives = 3;
     }
 
 

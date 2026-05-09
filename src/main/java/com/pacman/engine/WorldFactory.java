@@ -3,6 +3,7 @@ import com.pacman.engine.ai.core.AiRegistry;
 import com.pacman.engine.ai.core.GhostAI;
 import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.GhostConfig;
@@ -15,15 +16,24 @@ public class WorldFactory {
 
         private final MazeMap map;
         private final AiRegistry aiRegistry;
+        private final PacmanAIRegistry pacmanAiRegistry;
 
         public WorldFactory(MazeMap map, AiRegistry aiReg) {
             this.map = map;
             this.aiRegistry=aiReg;
+            this.pacmanAiRegistry = new PacmanAIRegistry();
         }
 
         public Pacman createPacman() {
             int startNode = findPacmanSpawnBelowGhostHouse();
             return new Pacman(startNode, Direction.LEFT);
+        }
+
+        public Pacman createAIPacman(String aiType){
+            int startNode = findPacmanSpawnBelowGhostHouse();
+            Pacman pacman = new Pacman(startNode, Direction.LEFT);
+            pacman.setPacmanAI(pacmanAiRegistry.createAI(aiType));
+            return pacman;
         }
 
         public List<Ghost> createGhosts() {
