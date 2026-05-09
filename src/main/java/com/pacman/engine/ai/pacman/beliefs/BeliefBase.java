@@ -25,7 +25,7 @@ public class BeliefBase {
      * @param state Macro game state
      * @return QState object for Q-Learning
      */
-    public QState extractDiscreteState(GameState state) {
+    public QState extractDiscreteState(GameState state, boolean isFleeing) {
         int pacmanNode = state.getPacman().getNodeId();
 
         // 1. Analyze Ghost threats (ignoring those still in the ghost house)
@@ -48,7 +48,7 @@ public class BeliefBase {
         BFSResult coinResult = findClosestTarget(state, pacmanNode, coinNodes);
         Direction coinDir = coinResult != null ? coinResult.direction() : null;
 
-        return new QState(ghostDir, ghostClose, powered, coinDir);
+        return new QState(ghostDir, ghostClose, powered, coinDir, isFleeing);
     }
 
     /**

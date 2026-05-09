@@ -11,7 +11,8 @@ public record QState(
     Direction closestGhostDirection,
     boolean isGhostClose,
     boolean isPowered,
-    Direction closestCoinDirection
+    Direction closestCoinDirection,
+    boolean isFleeing
 ) implements Serializable {
     private static final long serialVersionUID = 1L;
 }
