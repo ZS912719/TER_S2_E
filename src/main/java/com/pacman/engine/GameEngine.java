@@ -2,7 +2,12 @@
 package com.pacman.engine;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.cartographer.CartographerSharingService;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAIType;
+import com.pacman.engine.ai.perception.PerceptionService;
+import com.pacman.engine.ai.swarm.SwarmBeliefService;
+import com.pacman.engine.ai.swarm.SwarmCommunicationService;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
@@ -30,7 +35,8 @@ public class GameEngine {
     private WorldFactory worldFactory;
     private final AiRegistry aiRegistry;
     private final APIHandler apiHandler;
-
+    private final PerceptionService perceptionService = new PerceptionService(4);
+    private final CartographerSharingService cartographerSharingService = new CartographerSharingService(3);
     private MazeMap liveMaze;
     private Set<Integer> liveCoins;
     private Set<Integer> liveBigCoins;
@@ -49,6 +55,8 @@ public class GameEngine {
     private boolean isReplaying = false;
     private ReplayMetadata metadata;
     private final List<ReplayFrame> recordedFrames = new ArrayList<>();
+    private final SwarmCommunicationService swarmCommunicationService = new SwarmCommunicationService();
+    private final SwarmBeliefService swarmBeliefService = new SwarmBeliefService();
 
     @Getter @Setter
     private boolean replayPaused = false;
@@ -110,39 +118,140 @@ public class GameEngine {
         return true;
     }
 
-    private void updateGhosts() {
+    public void updateGhosts() {
+
+        // 1. PERCEPTION + mise à jour des cartes internes
         for (Ghost ghost : state.getGhosts()) {
-            if (ghost.isInsideGhostHouse() && ghost.hasForcedExitStep()) {
-                Integer nextNode = ghost.nextForcedExitNode();
-                if (nextNode != null) {
+            perceptionService.computePerception(ghost, state);
+        }
+
+        // 2. Communication / croyance / partage
+        swarmCommunicationService.sharePacmanMemory(state.getGhosts());
+        swarmBeliefService.updateBeliefs(state);
+
+        cartographerSharingService.shareFromCartographers(
+                state.getGhosts(),
+                state.getMazeMap()
+        );
+
+        // 3. Choix des directions + application du mouvement
+        for (Ghost ghost : state.getGhosts()) {
+
+            if (ghost.hasForcedExitStep()) {
+                Integer next = ghost.nextForcedExitNode();
+
+                if (next != null) {
                     ghost.setPreviousNodeId(ghost.getNodeId());
-                    Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
-                    ghost.setDirection(nextDir);
-                    ghost.setNodeId(nextNode);
-                    handleGhostHouseExit(ghost);
+                    ghost.setNodeId(next);
+                    ghost.pollNextForcedExitNode();
+
+                    ghost.rememberRecentNode(next);
+                    continue;
                 }
-            } else {
-                Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
-                moveGhost(ghost, nextDir);
             }
+
+            Direction nextDirection = ghost.getAI().getNextDirection(ghost, state);
+
+            Integer nextNode = getNextNodeForGhost(ghost, nextDirection);
+
+            if (nextNode != null) {
+                ghost.setPreviousNodeId(ghost.getNodeId());
+                ghost.setNodeId(nextNode);
+                ghost.setDirection(nextDirection);
+
+                ghost.rememberTrailNode(nextNode);
+                ghost.rememberRecentNode(nextNode);
+            }
+        }
+
+        // 4. Éjection après mouvement si un TrueGhost n'est plus en phasing mais reste dans un mur
+        for (Ghost ghost : state.getGhosts()) {
+            ejectGhostIfStuckInWall(ghost);
         }
     }
 
-    public void moveGhost(Ghost ghost, Direction direction) {
-        ghost.setPreviousNodeId(ghost.getNodeId());
-        Integer next = state.getMazeMap().getNeighborInDirection(ghost.getNodeId(), direction);
-        if (next == null) return;
-        ghost.setNodeId(next);
-        ghost.setDirection(direction);
-    }
+    private Integer getNextNodeForGhost(Ghost ghost, Direction direction) {
+        MazeMap maze = state.getMazeMap();
 
-    private void handleGhostHouseExit(Ghost ghost) {
-        if (ghost.isInsideGhostHouse()) {
-            ghost.pollNextForcedExitNode();
-            if (!ghost.hasForcedExitStep()) {
-                ghost.setInsideGhostHouse(false);
+        Integer normalNext = maze.getNeighborInDirection(
+                ghost.getNodeId(),
+                direction
+        );
+
+        if (normalNext != null) {
+            return normalNext;
+        }
+
+        if (!ghost.isPhasing()) {
+            return null;
+        }
+
+        int row = maze.getRow(ghost.getNodeId());
+        int col = maze.getCol(ghost.getNodeId());
+
+        int nextRow = row;
+        int nextCol = col;
+
+        switch (direction) {
+            case UP -> nextRow--;
+            case DOWN -> nextRow++;
+            case LEFT -> nextCol--;
+            case RIGHT -> nextCol++;
+            default -> {
+                return null;
             }
         }
+
+        if (nextRow < 0 || nextRow >= maze.getHeight()) {
+            return null;
+        }
+
+        if (nextCol < 0 || nextCol >= maze.getWidth()) {
+            return null;
+        }
+
+        return maze.getNodeId(nextRow, nextCol);
+    }
+
+    private void ejectGhostIfStuckInWall(Ghost ghost) {
+        MazeMap maze = state.getMazeMap();
+
+        if (ghost.isPhasing()) {
+            return;
+        }
+
+        if (maze.isValidNode(ghost.getNodeId())) {
+            return;
+        }
+
+        Integer nearestValidNode = findNearestValidNode(ghost.getNodeId(), maze);
+
+        if (nearestValidNode != null) {
+            ghost.setPreviousNodeId(nearestValidNode);
+            ghost.setNodeId(nearestValidNode);
+            ghost.rememberRecentNode(nearestValidNode);
+        }
+    }
+
+    private Integer findNearestValidNode(int startNode, MazeMap maze) {
+        int startRow = maze.getRow(startNode);
+        int startCol = maze.getCol(startNode);
+
+        Integer bestNode = null;
+        int bestDistance = Integer.MAX_VALUE;
+
+        for (Integer node : maze.navigationGraph.keySet()) {
+            int distance =
+                    Math.abs(maze.getRow(node) - startRow)
+                            + Math.abs(maze.getCol(node) - startCol);
+
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestNode = node;
+            }
+        }
+
+        return bestNode;
     }
 
     private void runNormalTick(float delta) {
@@ -213,15 +322,15 @@ public class GameEngine {
         this.worldFactory = new WorldFactory(originalMaze, aiRegistry);
 
         List<GhostConfig> replayConfigs = new ArrayList<>();
-        Map<String, String> savedAIs = metadata.getGhostAIs();
+        Map<String, GhostAIType> savedAIs = metadata.getGhostAIs();
 
         if (savedAIs == null || savedAIs.isEmpty()) {
             String[] colors = {"Blue", "Pink", "Green", "White"};
             for (int i = 0; i < metadata.getGhostCount(); i++) {
-                replayConfigs.add(new GhostConfig(colors[i % 4], "Random"));
+                replayConfigs.add(new GhostConfig(colors[i % 4], GhostAIType.RANDOM));
             }
         } else {
-            for (Map.Entry<String, String> entry : savedAIs.entrySet()) {
+            for (Map.Entry<String, GhostAIType> entry : savedAIs.entrySet()) {
                 replayConfigs.add(new GhostConfig(entry.getKey(), entry.getValue()));
             }
         }
@@ -243,9 +352,12 @@ public class GameEngine {
 
     public void initializeRecording(long seed, int width, int height) {
         this.recordedFrames.clear();
-        Map<String, String> ghostAIs = new HashMap<>();
+        Map<String, GhostAIType> ghostAIs = new HashMap<>();
         for (Ghost ghost : state.getGhosts()) {
-            ghostAIs.put(ghost.getName(), ghost.getAI().getClass().getSimpleName());
+            ghostAIs.put(
+                    ghost.getName(),
+                    ghost.getAiType()
+            );
         }
         this.metadata = new ReplayMetadata(
                 state.getGhosts().size(),

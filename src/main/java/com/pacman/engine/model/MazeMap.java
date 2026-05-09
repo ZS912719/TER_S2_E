@@ -68,8 +68,6 @@ public class MazeMap {
         return navigationGraph.containsKey(nodeId);
     }
 
-
-
     public boolean areConnected(int a, int b) {
         return navigationGraph.containsKey(a) && navigationGraph.get(a).contains(b);
     }
@@ -126,6 +124,14 @@ public class MazeMap {
 
     public List<Integer> getNeighbors(int nodeId) {
         return navigationGraph.getOrDefault(nodeId, Collections.emptyList());
+    }
+
+    public TileType getTileType(int nodeId) {
+        return isValidNode(nodeId) ? TileType.PATH : TileType.WALL;
+    }
+
+    public int manhattanDistance(int a, int b) {
+        return Math.abs(getRow(a) - getRow(b)) + Math.abs(getCol(a) - getCol(b));
     }
 
 }

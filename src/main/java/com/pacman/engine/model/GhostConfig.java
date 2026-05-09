@@ -1,15 +1,18 @@
 package com.pacman.engine.model;
 
+import com.pacman.engine.ai.core.GhostAIType;
 import lombok.Getter;
 
 public class GhostConfig {
-    @Getter
-    public final String color;
-    @Getter
-    public final String aiType;
 
-    public GhostConfig(String col, String ai){
-        color=col;
-        aiType=ai;
+    @Getter
+    private final String color;
+
+    @Getter
+    private final GhostAIType aiType;
+
+    public GhostConfig(String color, GhostAIType aiType) {
+        this.color = color;
+        this.aiType = aiType;
     }
 }

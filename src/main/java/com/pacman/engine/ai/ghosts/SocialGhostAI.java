@@ -1,6 +1,8 @@
-package com.pacman.engine.ai;
+package com.pacman.engine.ai.ghosts;
 
 import com.pacman.engine.GameState;
+import com.pacman.engine.ai.core.GhostAI;
+import com.pacman.engine.ai.movement.GhostMovementHelper;
 import com.pacman.engine.ai.social.SocialSignal;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.model.Direction;
