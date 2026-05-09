@@ -25,8 +25,8 @@ import java.util.Set;
  */
 public class HeadlessTrainer {
 
-    private static final int TOTAL_EPISODES = 50000;
-    private static final int MAX_STEPS_PER_EPISODE = 3000; // Prevent falling into an endless hide-and-seek infinite loop
+    private static final int TOTAL_EPISODES = 80000;
+    private static final int MAX_STEPS_PER_EPISODE = 8000; // Prevent falling into an endless hide-and-seek infinite loop
     private static final float FIXED_DELTA_TIME = 0.016f;  // Simulate standard 60fps frame interval
 
     public static void main(String[] args) {
