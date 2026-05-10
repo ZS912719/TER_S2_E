@@ -48,21 +48,24 @@ public class TacticalAI implements PacmanAI {
     private Direction previousAction;
 
     private static final String QTABLE_FILE_PATH = "qtable_memory.dat";
+    private final boolean isTrainingMode;
 
     @Getter
     private double cumulativeReward = 0.0;
 
     public TacticalAI() {
+        this(false);
+    }
+
+    public TacticalAI(boolean isTrainingMode) {
+        this.isTrainingMode = isTrainingMode;
         this.beliefBase = new BeliefBase();
         
-        // Initialize Q-Learning hyperparameters
-        double alpha = 0.1;  // Learning rate
-        double gamma = 0.9;  // Discount factor
+        double alpha = isTrainingMode ? 0.2 : 0.0;
+        loadQTableOrDefault(alpha, 0.9);
         
-        loadQTableOrDefault(alpha, gamma);
-
-        // Initialize epsilon-greedy strategy
-        this.qPolicy = new QPolicy(1.0, 0.99995, 0); //TODO: modify epsilon value here
+        double epsilon = isTrainingMode ? 1.0 : 0.0;
+        this.qPolicy = new QPolicy(epsilon, 0.9995,0.05);
 
         // Register all supported desires
         this.desires = new HashMap<>();
@@ -70,9 +73,13 @@ public class TacticalAI implements PacmanAI {
         this.desires.put(DesireType.SURVIVAL, new StayAliveDesire());
         this.desires.put(DesireType.REVENGE, new RevengeDesire());
         
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            saveQTableToDisk();
-        }));
+        if (!isTrainingMode) {
+            System.out.println("[TacticalAI] INFERENCE MODE ACTIVE: Epsilon=0, Brain is Read-Only.");
+        }else{
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                saveQTableToDisk();
+            }));
+        }
     }
 
     /**
@@ -98,14 +105,16 @@ public class TacticalAI implements PacmanAI {
             // Log the learning process for observation
             // System.out.printf("[AI-Learning] Settled last action from desire %s, Reward: %.2f%n", lastDesire.getType(), reward);
 
-            qTable.updateQValue(
+            if(isTrainingMode){
+                qTable.updateQValue(
                 lastDesire.getType(), 
                 lastState, 
                 lastAction, 
                 currentState, 
                 reward, 
                 possibleActions
-            );
+                );
+            }
         }
 
         // 3. Trade-off: trigger highest priority Desire based on current environment
@@ -119,7 +128,8 @@ public class TacticalAI implements PacmanAI {
             qTable, 
             activeDesire.getType(), 
             currentState, 
-            possibleActions
+            possibleActions,
+            this.isTrainingMode
         );
 
         // 5. Memory update: prepare for the next iteration
@@ -143,7 +153,7 @@ public class TacticalAI implements PacmanAI {
         
         // Hysteresis: Maintain survival mode for a few steps even if the ghost is just out of the immediate threshold
         if (state.isGhostClose()) {
-            fleeCooldown = 6; // Reset cooldown when ghost is actively close
+            fleeCooldown = 15; // Reset cooldown when ghost is actively close
             return desires.get(DesireType.SURVIVAL);
         }
         
@@ -187,11 +197,13 @@ public class TacticalAI implements PacmanAI {
     }
 
     public void saveQTableToDisk() {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(QTABLE_FILE_PATH))) {
-            oos.writeObject(this.qTable);
-            System.out.println("[TacticalAI] QTable memory safely saved to disk!");
-        } catch (IOException e) {
-            System.err.println("[TacticalAI] Failed to save memory. Reason: " + e.getMessage());
+        if(isTrainingMode){
+            try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(QTABLE_FILE_PATH))) {
+                oos.writeObject(this.qTable);
+                System.out.println("[TacticalAI] QTable memory safely saved to disk!");
+            } catch (IOException e) {
+                System.err.println("[TacticalAI] Failed to save memory. Reason: " + e.getMessage());
+            }
         }
     }
 
@@ -207,6 +219,7 @@ public class TacticalAI implements PacmanAI {
             double deathPenalty = -500.0; 
             this.cumulativeReward += deathPenalty;
             
+        if(isTrainingMode){
             qTable.updateQValue(
                 lastDesire.getType(), 
                 lastState, 
@@ -214,8 +227,9 @@ public class TacticalAI implements PacmanAI {
                 null, 
                 deathPenalty, 
                 new ArrayList<>()
-            );
+            );            
             System.out.printf("[TacticalAI] AI Died! Severely penalized last action (%s). Penalty: %.2f%n", lastAction, deathPenalty);
+        }
         }
 
         this.lastState = null;

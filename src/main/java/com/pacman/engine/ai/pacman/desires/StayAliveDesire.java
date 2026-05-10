@@ -12,27 +12,39 @@ public class StayAliveDesire implements Desire {
 
     @Override
     public double evaluateReward(QState oldState, QState newState, Direction action) {
-        // Neutral survival reward if Pacman is powered
-        if (oldState.isPowered()) {
-            return 0.0; 
+        if (oldState.isPowered() || oldState.closestGhostDirection() == null) {
+        return 0.0; 
         }
-        
-        double reward = 0.0;
 
-        // When ghost is close
-        if (oldState.isGhostClose()) {
-            // Huge penalty for moving towards ghost
-            if (action != null && action.equals(oldState.closestGhostDirection())) {
-                reward -= 100.0; 
-            } 
-            // Positive feedback for increasing distance
-            else if (!newState.isGhostClose()) {
-                reward += 5.0; 
-            } else {
-                // Moderate encouragement for escaping
-                reward += 2.0; 
+        double reward = 0.0;
+        int oldDist = oldState.ghostDistance();
+        int newDist = newState.ghostDistance();
+
+        if (newDist > oldDist) {
+            reward +=1.0; 
+        } else if (newDist < oldDist) {
+            reward -=15.0; 
+        } else {
+            reward +=0.1; 
+        }
+
+        if (action != null && action.equals(oldState.closestCoinDirection())) {
+            reward += 3.0; 
+            if (newDist < oldDist) {
+                reward += 10.0; 
+                System.out.println("[Tactical] Pacman executes a brave breakout maneuver!");
             }
         }
+
+        if (!oldState.isCornered() && newState.isCornered()) {
+            reward -= 50.0; 
+            System.out.println("[Tactical] WARNING: Walked into a pincer trap!");
+        }
+
+        if (oldState.isCornered() && !newState.isCornered()) {
+            reward += 30.0;
+        }
+        
         return reward;
     }
 }

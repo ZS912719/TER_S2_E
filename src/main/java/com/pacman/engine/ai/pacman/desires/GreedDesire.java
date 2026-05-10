@@ -12,10 +12,10 @@ public class GreedDesire implements Desire {
 
     @Override
     public double evaluateReward(QState oldState, QState newState, Direction action) {
-        double reward = -0.5; 
+        double reward = -1.0; 
         
         if (action != null && action.equals(oldState.closestCoinDirection())) {
-            reward += 0.6; 
+            reward += 1.1; 
         }
 
         if (newState != null) {

@@ -42,7 +42,9 @@ public interface Desire {
             } else {
                 reward -= 2.0; 
             }
-        } 
+        } else {
+            reward += 0.5;
+        }
 
         if (action != null && previousAction != null && action == previousAction.getOpposite()) {
             if (this.getType() == DesireType.SURVIVAL) {
@@ -50,6 +52,8 @@ public interface Desire {
             } else {
                 reward -= 3.0;
             }
+        }else {
+            reward += 0.5;
         }
         return reward;
     }

@@ -38,9 +38,11 @@ public class BeliefBase {
         int activeGhostsCount = activeGhosts.size();
         BFSResult ghostResult = findClosestTarget(state, pacmanNode, activeGhosts);
         Direction ghostDir = ghostResult != null ? ghostResult.direction() : null;
-        boolean ghostClose = ghostResult != null && ghostResult.distance() <= 5;
+        boolean ghostClose = ghostResult != null && ghostResult.distance() <= 4;
 
-        boolean cornered = isPacmanCornered(state, pacmanNode, activeGhosts, 7);
+        int ghostDist = ghostResult != null ? ghostResult.distance() : 99;
+
+        boolean isCornered = isPacmanCornered(state, pacmanNode, activeGhosts);
 
         // 2. Assess Pacman's current power state
         boolean powered = state.getPacman().isPowered();
@@ -50,12 +52,17 @@ public class BeliefBase {
         coinNodes.addAll(state.getBigCoins());
 
         BFSResult coinResult = findSafestTarget(state, pacmanNode, coinNodes, activeGhosts);
+        if (coinResult == null || coinResult.direction() == null) {
+            coinResult = findClosestTarget(state, pacmanNode, coinNodes); 
+            System.out.println("[Radar] Safe path blocked! Using global fallback radar.");
+        }
         Direction coinDir = coinResult != null ? coinResult.direction() : null;
 
         int currentCoins = state.getCoins().size();
         int currentBigCoins = state.getBigCoins().size();
 
-        return new QState(ghostDir, ghostClose, powered, coinDir, isFleeing, cornered, currentCoins, currentBigCoins, activeGhostsCount);
+        return new QState(ghostDir, ghostClose, powered, coinDir, isFleeing, isCornered, 
+                      currentCoins, currentBigCoins, activeGhostsCount, ghostDist);
     }
 
     private BFSResult findSafestTarget(GameState state, int startNode, Set<Integer> targets, Set<Integer> ghostNodes) {
@@ -63,12 +70,6 @@ public class BeliefBase {
         Set<Integer> visited = new HashSet<>();
 
         Set<Integer> dangerZones = new HashSet<>(ghostNodes);
-        for (Integer ghostNode : ghostNodes) {
-            for (Direction dir : Direction.values()) {
-                Integer n1 = state.getMazeMap().getNeighborInDirection(ghostNode, dir);
-                if (n1 != null) dangerZones.add(n1);
-            }
-        }
 
         queue.add(new BFSNode(startNode, 0, null));
         visited.add(startNode);
@@ -86,15 +87,13 @@ public class BeliefBase {
                 if (neighbor != null && !visited.contains(neighbor) && !dangerZones.contains(neighbor)) {
                     visited.add(neighbor);
                     Direction initDir = (current.firstStep() == null) ? dir : current.firstStep();
-                    
                     queue.add(new BFSNode(neighbor, current.distance() + 1, initDir));
                 }
             }
         }
         
-        return findClosestTarget(state, startNode, targets);
+        return null; 
     }
-
     /**
      * A generic BFS algorithm to find the closest node from a set of targets.
      * Pure function, no side effects on GameState.
@@ -138,22 +137,22 @@ public class BeliefBase {
         }
         return null;
     }
-    private boolean isPacmanCornered(GameState state, int startNode, Set<Integer> ghostNodes, int dangerRadius) {
-        if (ghostNodes.isEmpty()) return false;
-        
-        int validMoves = 0;
-        int blockedMoves = 0;
-        
-        for (Direction initialDir : Direction.values()) {
-            Integer neighbor = state.getMazeMap().getNeighborInDirection(startNode, initialDir);
+    public boolean isPacmanCornered(GameState state, int pacmanNode, Set<Integer> activeGhosts) {
+        int safeExits = 0;
+        int maxRadarDepth = 6;
+
+        for (Direction dir : Direction.values()) {
+            Integer neighbor = state.getMazeMap().getNeighborInDirection(pacmanNode, dir);
+            
             if (neighbor != null) {
-                validMoves++;
-                if (isGhostInPath(state, neighbor, ghostNodes, dangerRadius - 1, startNode)) {
-                    blockedMoves++; 
+                boolean pathBlocked = isGhostInPath(state, neighbor, activeGhosts, maxRadarDepth, pacmanNode);
+                
+                if (!pathBlocked) {
+                    safeExits++;
                 }
             }
         }
-        return blockedMoves >= 2 || (validMoves > 0 && validMoves == blockedMoves);
+        return safeExits <= 1;
     }
 
     private boolean isGhostInPath(GameState state, int startNode, Set<Integer> ghostNodes, int maxDepth, int ignoreNode) {

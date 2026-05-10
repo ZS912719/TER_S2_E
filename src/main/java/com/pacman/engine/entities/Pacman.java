@@ -17,7 +17,7 @@ public class Pacman extends Entity {
     private PacmanAI pacmanAI;
 
     private final Deque<Integer> trackedTrail = new ArrayDeque<>();
-    private static final int MAX_TRACKED_TRAIL_SIZE = 8;
+    private static final int MAX_TRACKED_TRAIL_SIZE = 11;
 
 
     public Pacman(int spawnNodeId, Direction direction) {
