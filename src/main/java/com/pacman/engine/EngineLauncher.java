@@ -40,7 +40,7 @@ public class EngineLauncher {
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
         // Pacman pacman = factory.createPacman();
-        Pacman pacman = factory.createAIPacman("Survival");
+        Pacman pacman = factory.createAIPacman("Tactical");
 
         List<Ghost> ghosts = factory.createGhosts();
 
