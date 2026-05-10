@@ -24,7 +24,7 @@ public interface Desire {
      */
     double evaluateReward(QState oldState, QState newState, Direction action);
 
-    default double calculateCombinedReward(Pacman pacman, QState oldState, QState newState, Direction action, Direction previousAction) {
+   default double calculateCombinedReward(Pacman pacman, QState oldState, QState newState, Direction action, Direction previousAction) {
    
         double reward = evaluateReward(oldState, newState, action);
 
@@ -40,15 +40,9 @@ public interface Desire {
             if (this.getType() == DesireType.SURVIVAL) {
                 reward -= 5.0;
             } else {
-                reward -= 2.0;
+                reward -= 2.0; 
             }
-        } else {
-            reward += 0.5;
-            
-            if (action != null && action == previousAction) {
-                reward += 0.2;
-            }
-        }
+        } 
 
         if (action != null && previousAction != null && action == previousAction.getOpposite()) {
             if (this.getType() == DesireType.SURVIVAL) {
@@ -57,7 +51,6 @@ public interface Desire {
                 reward -= 3.0;
             }
         }
-
         return reward;
     }
 }
