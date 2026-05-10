@@ -4,7 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.GameState;
 import com.pacman.engine.WorldFactory;
-import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.ai.pacman.PacmanAI;
 import com.pacman.engine.ai.pacman.RandomPacmanAI;
 import com.pacman.engine.entities.Ghost;
@@ -37,7 +38,7 @@ public class BenchmarkLauncher {
         int[] teamSizes = {1, 2, 4, 8};
         String[] ghostColors = {"Blue", "Pink", "Green", "White", "Yellow", "Purple", "Orange", "Cyan"};
         AiRegistry aiRegistry = new AiRegistry();
-        Set<String> availableAIs = aiRegistry.getAvailableAIs();
+        Set<GhostAIType> availableAIs = aiRegistry.getAvailableAIs();
 
         try (PrintWriter writer = new PrintWriter(new FileWriter(FIND_POINT_CSV_PATH))) {
             writer.println("MazeWidth,MazeHeight,Seed,Repetition,TeamSize,GhostAI,BenchmarkType,FirstGhostTicks,AllGhostsTicks");
@@ -49,7 +50,7 @@ public class BenchmarkLauncher {
         for (int width : mazeWidths) {
             for (int height : mazeHeights) {
                 for (int teamSize : teamSizes) {
-                    for (String aiType : availableAIs) {
+                    for (GhostAIType aiType : availableAIs) {
                         System.out.println("Benchmarking: " + width + "x" + height + ", " + teamSize + " ghosts, AI: " + aiType);
                         List<GhostConfig> ghostConfigs = new ArrayList<>();
                         for (int i = 0; i < teamSize; i++) {
@@ -197,7 +198,7 @@ public class BenchmarkLauncher {
         return Math.abs(ar - br) + Math.abs(ac - bc);
     }
 
-    private static void logFindPointResult(int width, int height, long seed, int repetition, int teamSize, String ghostAI, int firstGhostTicks, int allGhostsTicks) {
+    private static void logFindPointResult(int width, int height, long seed, int repetition, int teamSize, GhostAIType ghostAI, int firstGhostTicks, int allGhostsTicks) {
         try (PrintWriter writer = new PrintWriter(new FileWriter(FIND_POINT_CSV_PATH, true))) {
             writer.println(String.format("%d,%d,%d,%d,%d,%s,%s,%d,%d", width, height, seed, repetition, teamSize, ghostAI, "FindPoint", firstGhostTicks, allGhostsTicks));
         } catch (IOException e) {
@@ -205,7 +206,7 @@ public class BenchmarkLauncher {
         }
     }
 
-    private static void logCatchPacmanResult(int width, int height, long seed, int repetition, int teamSize, String ghostAI, PacmanAI pacmanAI, String benchmarkType, int ticksToCatch, int coinsCollected, int ghostsEaten, double pacmanMapCoverage, double ghostMapCoverage, double avgGhostDist) {
+    private static void logCatchPacmanResult(int width, int height, long seed, int repetition, int teamSize, GhostAIType ghostAI, PacmanAI pacmanAI, String benchmarkType, int ticksToCatch, int coinsCollected, int ghostsEaten, double pacmanMapCoverage, double ghostMapCoverage, double avgGhostDist) {
         try (PrintWriter writer = new PrintWriter(new FileWriter(CATCH_PACMAN_CSV_PATH, true))) {
             String pacmanAIType = pacmanAI.getClass().getSimpleName();
             writer.println(String.format(Locale.US, "%d,%d,%d,%d,%d,%s,%s,%s,%d,%d,%d,%.2f,%.2f,%.2f", width, height, seed, repetition, teamSize, ghostAI, pacmanAIType, benchmarkType, ticksToCatch, coinsCollected, ghostsEaten, pacmanMapCoverage, ghostMapCoverage, avgGhostDist));

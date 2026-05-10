@@ -4,7 +4,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
-import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.core.AiRegistry;
 import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
@@ -28,6 +28,7 @@ public class EngineLauncher {
         long randomSeed=(long) (Math.random() * 1000000);
         int width=29;
         int height=31;
+
 
         APIHandler apiHandler= new APIHandler();
 

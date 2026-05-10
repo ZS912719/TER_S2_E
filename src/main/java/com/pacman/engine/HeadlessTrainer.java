@@ -1,7 +1,9 @@
 // path/TER_S2_E/src/main/java/com/pacman/engine/HeadlessTrainer.java
 package com.pacman.engine;
 
-import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAIType;
+import com.pacman.engine.ai.ghosts.SimpleHunterAI;
 import com.pacman.engine.ai.pacman.TacticalAI;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.handlers.APIHandler;
@@ -62,10 +64,10 @@ public class HeadlessTrainer {
 
             // Set up classic ghost configurations
             List<GhostConfig> ghostConfigs = Arrays.asList(
-                    new GhostConfig("Blue", "SimpleHunter"),
-                    new GhostConfig("Pink", "Random"),
-                    new GhostConfig("Green", "Social"),
-                    new GhostConfig("White", "Random")
+                    new GhostConfig("Blue", GhostAIType.SIMPLE_HUNTER),
+                    new GhostConfig("Pink", GhostAIType.RANDOM),
+                    new GhostConfig("Green", GhostAIType.SOCIAL),
+                    new GhostConfig("White", GhostAIType.RANDOM)
             );
 
             TacticalAI tacticalAI = new TacticalAI();

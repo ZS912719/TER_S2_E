@@ -6,7 +6,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
-import com.pacman.engine.ai.ghost.AiRegistry;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.ai.pacman.PacmanAI;
 import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.handlers.GameController;
@@ -124,11 +125,14 @@ public class ReplayMenu {
 
         Runnable rebuildAiRows = () -> {
             aiFieldsTable.clear();
+
             for (int i = 0; i < countSelect.getSelected(); i++) {
                 aiFieldsTable.add(new Label("Ghost " + (i + 1) + " AI:", skin)).padRight(10);
-                SelectBox<String> aiSelect = new SelectBox<>(skin);
-                aiSelect.setItems(aiRegistry.getAvailableAIs().toArray(new String[0]));
+
+                SelectBox<GhostAIType> aiSelect = new SelectBox<>(skin);
+                aiSelect.setItems(aiRegistry.getAvailableAIs().toArray(new GhostAIType[0]));
                 aiSelect.setName("ai_select_" + i);
+
                 aiFieldsTable.add(aiSelect).width(150).row();
             }
         };
@@ -154,7 +158,7 @@ public class ReplayMenu {
                 String[] colors = {"Blue", "Pink", "Green", "White"};
 
                 for (int i = 0; i < countSelect.getSelected(); i++) {
-                    SelectBox<String> sb = aiFieldsTable.findActor("ai_select_" + i);
+                    SelectBox<GhostAIType> sb = aiFieldsTable.findActor("ai_select_" + i);
                     configs.add(new GhostConfig(colors[i], sb.getSelected()));
                 }
                 try {
@@ -251,18 +255,25 @@ public class ReplayMenu {
 
         Runnable updateRows = () -> {
             aiTable.clear();
-            for(int i=0; i<countSelect.getSelected(); i++) {
-                SelectBox<String> sb = new SelectBox<>(skin);
-                sb.setItems(aiRegistry.getAvailableAIs().toArray(new String[0]));
+
+            for (int i = 0; i < countSelect.getSelected(); i++) {
+                SelectBox<GhostAIType> sb = new SelectBox<>(skin);
+
+                sb.setItems(aiRegistry.getAvailableAIs().toArray(new GhostAIType[0]));
                 sb.setName("comp_ai_" + i);
-                aiTable.add(new Label("Ghost " + (i+1), skin));
+
+                aiTable.add(new Label("Ghost " + (i + 1), skin));
                 aiTable.add(sb).width(150).row();
             }
         };
+
         countSelect.addListener(new ChangeListener() {
             @Override
-            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) { updateRows.run(); }
+            public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                updateRows.run();
+            }
         });
+
         updateRows.run();
 
         TextButton runBtn = new TextButton("START SIMULATION", skin);
@@ -270,16 +281,25 @@ public class ReplayMenu {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
                 List<GhostConfig> configs = new ArrayList<>();
-                for(int i=0; i<countSelect.getSelected(); i++) {
-                    SelectBox<String> sb = aiTable.findActor("comp_ai_" + i);
-                    configs.add(new GhostConfig("Color"+i, sb.getSelected()));
+
+                for (int i = 0; i < countSelect.getSelected(); i++) {
+                    SelectBox<GhostAIType> sb = aiTable.findActor("comp_ai_" + i);
+
+                    configs.add(new GhostConfig(
+                            "Color" + i,
+                            sb.getSelected()
+                    ));
                 }
+
                 try {
                     engine.startComparison(selectedReplayForComparison, configs);
                     toggle();
-                } catch (Exception e) { e.printStackTrace(); }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
             }
         });
+
         table.add(runBtn).colspan(2).padTop(20);
     }
 }

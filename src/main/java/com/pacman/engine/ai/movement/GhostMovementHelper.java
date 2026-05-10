@@ -1,4 +1,5 @@
-package com.pacman.engine.ai.ghost;
+package com.pacman.engine.ai.movement;
+
 
 import com.pacman.engine.GameState;
 import com.pacman.engine.entities.Ghost;

@@ -1,6 +1,7 @@
 package com.pacman.engine;
-import com.pacman.engine.ai.ghost.AiRegistry;
-import com.pacman.engine.ai.ghost.GhostAI;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAI;
+import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Pacman;
@@ -37,10 +38,10 @@ public class WorldFactory {
 
         public List<Ghost> createGhosts() {
             List<GhostConfig> defaults = Arrays.asList(
-                new GhostConfig("Blue", "Random"),
-                new GhostConfig("Pink", "Random"),
-                new GhostConfig("Green", "Random"),
-                new GhostConfig("White", "Random")
+                    new GhostConfig("Blue", GhostAIType.RANDOM),
+                    new GhostConfig("Pink", GhostAIType.RANDOM),
+                    new GhostConfig("Green", GhostAIType.RANDOM),
+                    new GhostConfig("White", GhostAIType.RANDOM)
             );
             return createCustomGhosts(defaults);
         }
@@ -143,7 +144,7 @@ public class WorldFactory {
                 GhostConfig config = configs.get(i);
                 int startNode = spawnNodes.get(i % spawnNodes.size());
                 GhostAI ai = aiRegistry.createAI(config.getAiType());
-                Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP);
+                Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP, config);
                 ghost.setAI(ai);
                 ghost.setForcedExitPath(buildForcedExitPath(startNode, exitNode));
                 ghosts.add(ghost);
