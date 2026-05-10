@@ -28,7 +28,7 @@ import java.util.Set;
 public class HeadlessTrainer {
 
     private static final int TOTAL_EPISODES = 80000;
-    private static final int MAX_STEPS_PER_EPISODE = 10000; // Prevent falling into an endless hide-and-seek infinite loop
+    private static final int MAX_STEPS_PER_EPISODE = 30000; // Prevent falling into an endless hide-and-seek infinite loop
     private static final float FIXED_DELTA_TIME = 0.016f;  // Simulate standard 60fps frame interval
 
     public static void main(String[] args) {
@@ -46,10 +46,10 @@ public class HeadlessTrainer {
             CollisionHandler collisionHandler = new CollisionHandler();
             PickupHandler pickupHandler = new PickupHandler();
 
-            int standardWidth = 14;
-            int standardHeight = 15;
+            int standardWidth = 29;
+            int standardHeight = 31;
             apiHandler.preloadMazePool(500, standardWidth, standardHeight);
-            MazeMap initialMap = apiHandler.createNewMaze(standardWidth, standardHeight, 12345);
+            MazeMap initialMap = apiHandler.createMazeLocaly(standardWidth, standardHeight, 42);
 
             WorldFactory worldFactory = new WorldFactory(initialMap, aiRegistry);
 
@@ -64,13 +64,14 @@ public class HeadlessTrainer {
 
             // Set up classic ghost configurations
             List<GhostConfig> ghostConfigs = Arrays.asList(
-                    new GhostConfig("Blue", GhostAIType.SIMPLE_HUNTER),
-                    new GhostConfig("Pink", GhostAIType.RANDOM),
-                    new GhostConfig("Green", GhostAIType.SOCIAL),
-                    new GhostConfig("White", GhostAIType.RANDOM)
+                    new GhostConfig("Blue", GhostAIType.SWARM),
+                    new GhostConfig("Pink", GhostAIType.SWARM),
+                    new GhostConfig("Green", GhostAIType.SWARM),
+                    new GhostConfig("White", GhostAIType.SWARM)
             );
 
-            TacticalAI tacticalAI = new TacticalAI();
+            TacticalAI tacticalAI = new TacticalAI(true); //TODO: activate training mode here!!
+            
             // 2. Main training loop
             for (int episode = 1; episode <= TOTAL_EPISODES; episode++) {
                 engine.startNewCustomGame(ghostConfigs);
