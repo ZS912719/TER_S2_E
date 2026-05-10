@@ -15,16 +15,17 @@ public class RevengeDesire implements Desire {
 
     @Override
     public double evaluateReward(QState oldState, QState newState, Direction action) {
-        double reward = -0.1; // Slight step penalty to encourage quick hunting
-        
-        // Strong positive feedback for aggressively moving towards the closest ghost
+        double reward = 0.5; 
+
         if (action != null && action.equals(oldState.closestGhostDirection())) {
-            reward += 5.0; 
-        } else if (action != null && action.equals(oldState.closestCoinDirection())) {
-            // Small secondary reward for eating coins if a ghost isn't immediately on the current path
-            reward += 0.5;
+            reward += 5.0;
         }
-        
+
+        if (newState != null && newState.activeGhostsCount() < oldState.activeGhostsCount()) {
+            reward += 200.0;
+            System.out.println("[EVENT] Pacman ASSASSINATED a ghost! Massive revenge reward applied.");
+        }
+
         return reward;
-    }
+    }   
 }

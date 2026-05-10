@@ -27,10 +27,10 @@ public class StayAliveDesire implements Desire {
             } 
             // Positive feedback for increasing distance
             else if (!newState.isGhostClose()) {
-                reward += 50.0; 
+                reward += 5.0; 
             } else {
                 // Moderate encouragement for escaping
-                reward += 5.0; 
+                reward += 2.0; 
             }
         }
         return reward;

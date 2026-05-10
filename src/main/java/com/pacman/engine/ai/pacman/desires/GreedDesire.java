@@ -12,13 +12,26 @@ public class GreedDesire implements Desire {
 
     @Override
     public double evaluateReward(QState oldState, QState newState, Direction action) {
-        double reward = -0.1; // Slight step penalty
+        double reward = -0.5; 
         
-        // Positive feedback if moving towards the closest coin
         if (action != null && action.equals(oldState.closestCoinDirection())) {
-            reward += 1.0; 
+            reward += 0.6; 
         }
-        
+
+        if (newState != null) {
+            if (newState.remainingBigCoins() < oldState.remainingBigCoins()) {
+                reward += 50.0; 
+                System.out.println("[EVENT] Pacman ate a BIG COIN! Massive strategic reward applied.");
+            }
+            else if (newState.remainingCoins() < oldState.remainingCoins()) {
+                reward += 20.0; 
+                // System.out.println("[EVENT] Pacman ate a regular coin.");
+            }
+        }
+        if (newState != null && newState.remainingCoins() == 0 && newState.remainingBigCoins() == 0) {
+            reward += 1000.0;
+            System.out.println("[EVENT] ALL COINS CLEARED! JACKPOT!");
+        }
         return reward;
     }
 }

@@ -29,6 +29,7 @@ import java.util.Map;
 public class TacticalAI implements PacmanAI {
 
     private final BeliefBase beliefBase;
+    @Getter
     private QTable qTable; 
 
     @Getter
@@ -48,6 +49,9 @@ public class TacticalAI implements PacmanAI {
 
     private static final String QTABLE_FILE_PATH = "qtable_memory.dat";
 
+    @Getter
+    private double cumulativeReward = 0.0;
+
     public TacticalAI() {
         this.beliefBase = new BeliefBase();
         
@@ -58,7 +62,7 @@ public class TacticalAI implements PacmanAI {
         loadQTableOrDefault(alpha, gamma);
 
         // Initialize epsilon-greedy strategy
-        this.qPolicy = new QPolicy(1.0, 0.99, 0.05); //TODO: modify epsilon value here
+        this.qPolicy = new QPolicy(1.0, 0.99995, 0); //TODO: modify epsilon value here
 
         // Register all supported desires
         this.desires = new HashMap<>();
@@ -89,9 +93,10 @@ public class TacticalAI implements PacmanAI {
         // 2. Settlement and learning: update past decision value via Bellman equation (TD-Learning)
         if (lastState != null && lastAction != null && lastDesire != null) {
             double reward = lastDesire.calculateCombinedReward(pacman, lastState, currentState, lastAction, previousAction);
+            this.cumulativeReward += reward;
 
             // Log the learning process for observation
-            System.out.printf("[AI-Learning] Settled last action from desire %s, Reward: %.2f%n", lastDesire.getType(), reward);
+            // System.out.printf("[AI-Learning] Settled last action from desire %s, Reward: %.2f%n", lastDesire.getType(), reward);
 
             qTable.updateQValue(
                 lastDesire.getType(), 
@@ -107,7 +112,7 @@ public class TacticalAI implements PacmanAI {
         Desire activeDesire = selectActiveDesire(currentState);
 
         // Log the current intention for observation
-        System.out.printf("[AI-Intention] Active desire for current step: %s%n", activeDesire.getType());
+        // System.out.printf("[AI-Intention] Active desire for current step: %s%n", activeDesire.getType());
 
         // 4. Decision: table lookup for the best action
         Direction chosenAction = qPolicy.selectAction(
@@ -138,7 +143,7 @@ public class TacticalAI implements PacmanAI {
         
         // Hysteresis: Maintain survival mode for a few steps even if the ghost is just out of the immediate threshold
         if (state.isGhostClose()) {
-            fleeCooldown = 3; // Reset cooldown when ghost is actively close
+            fleeCooldown = 6; // Reset cooldown when ghost is actively close
             return desires.get(DesireType.SURVIVAL);
         }
         
@@ -181,7 +186,7 @@ public class TacticalAI implements PacmanAI {
         }
     }
 
-    private void saveQTableToDisk() {
+    public void saveQTableToDisk() {
         try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(QTABLE_FILE_PATH))) {
             oos.writeObject(this.qTable);
             System.out.println("[TacticalAI] QTable memory safely saved to disk!");
@@ -200,6 +205,7 @@ public class TacticalAI implements PacmanAI {
     public void onRespawn() {
         if (lastState != null && lastAction != null && lastDesire != null) {
             double deathPenalty = -500.0; 
+            this.cumulativeReward += deathPenalty;
             
             qTable.updateQValue(
                 lastDesire.getType(), 
@@ -232,6 +238,7 @@ public class TacticalAI implements PacmanAI {
         this.lastDesire = null;
         this.previousAction = null;
         this.fleeCooldown = 0;
+        this.cumulativeReward = 0;
     }
     
 }
