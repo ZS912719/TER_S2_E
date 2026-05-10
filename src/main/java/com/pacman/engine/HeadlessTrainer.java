@@ -26,7 +26,7 @@ import java.util.Set;
 public class HeadlessTrainer {
 
     private static final int TOTAL_EPISODES = 80000;
-    private static final int MAX_STEPS_PER_EPISODE = 8000; // Prevent falling into an endless hide-and-seek infinite loop
+    private static final int MAX_STEPS_PER_EPISODE = 10000; // Prevent falling into an endless hide-and-seek infinite loop
     private static final float FIXED_DELTA_TIME = 0.016f;  // Simulate standard 60fps frame interval
 
     public static void main(String[] args) {
@@ -37,15 +37,16 @@ public class HeadlessTrainer {
 
         try (PrintWriter csvWriter = new PrintWriter(new FileWriter(logFile))){
 
-            csvWriter.println("Episode,StepsAlive,CoinsEaten,RemainingCoins,Epsilon,Result");
+            csvWriter.println("Episode,StepsAlive,CoinsEaten,RemainingCoins,Epsilon,TotalReward,Result");
             // 1. Initialize core logic dependencies (completely independent of AssetManager or SpriteBatch)
             AiRegistry aiRegistry = new AiRegistry();
             APIHandler apiHandler = new APIHandler();
             CollisionHandler collisionHandler = new CollisionHandler();
             PickupHandler pickupHandler = new PickupHandler();
 
-            int standardWidth = 21;
-            int standardHeight = 21;
+            int standardWidth = 14;
+            int standardHeight = 15;
+            apiHandler.preloadMazePool(500, standardWidth, standardHeight);
             MazeMap initialMap = apiHandler.createNewMaze(standardWidth, standardHeight, 12345);
 
             WorldFactory worldFactory = new WorldFactory(initialMap, aiRegistry);
@@ -75,6 +76,12 @@ public class HeadlessTrainer {
                 pacman.setPacmanAI(tacticalAI);
                 tacticalAI.prepareForNewEpisode();
 
+                double currentEpsilon = tacticalAI.getQPolicy().getEpsilon();
+
+                double progress = (double) episode / TOTAL_EPISODES;
+                double currentAlpha = 0.2 - progress * (0.2 - 0.01);
+                tacticalAI.getQTable().setAlpha(currentAlpha);
+
                 int step = 0;
                 int initialCoins = engine.getState().getCoins().size();
                 String result = "TIMEOUT";
@@ -97,15 +104,17 @@ public class HeadlessTrainer {
 
                 int currentCoins = engine.getState().getCoins().size();
                 int coinsEaten = initialCoins - currentCoins;
-                double epsilon = tacticalAI.getQPolicy().getEpsilon();
 
-                csvWriter.printf("%d,%d,%d,%d,%s,%s%n", 
-                        episode, step, coinsEaten, currentCoins, epsilon, result);
+                double totalReward = tacticalAI.getCumulativeReward();
+                csvWriter.printf("%d,%d,%d,%d,%.4f,%.2f,%s%n", 
+                    episode, step, coinsEaten, currentCoins, currentEpsilon, totalReward, result);
 
                 // Log output and progress monitoring
-                if (episode % 100 == 0) {       
-                    System.out.printf("[Monitor] Episode: %d | Steps: %d | Coins Eaten: %d | Result: %s%n", 
-                            episode, step, coinsEaten, result);
+               if (episode % 100 == 0) {       
+                    System.out.printf("[Monitor] Ep: %d | Reward: %.2f | Epsilon: %.3f | Coins: %d | Result: %s%n", 
+                            episode, totalReward, currentEpsilon, coinsEaten, result);
+                    
+                    tacticalAI.saveQTableToDisk();
                     csvWriter.flush(); 
                 }
             }
