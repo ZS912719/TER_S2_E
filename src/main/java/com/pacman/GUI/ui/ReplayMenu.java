@@ -7,7 +7,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.GameEngine;
 import com.pacman.engine.ai.core.AiRegistry;
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.ai.pacman.PacmanAI;
 import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.handlers.GameController;
@@ -16,6 +15,8 @@ import com.pacman.engine.replay.ReplayRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ReplayMenu {
     private final Table table;
@@ -110,7 +111,8 @@ public class ReplayMenu {
 
         table.add(new Label("Pac-Man AI:",skin));
         final SelectBox<String> pacmanAiSelect = new SelectBox<>(skin);
-        pacmanAiSelect.setItems(pacmanAIRegistry.getAvailableAIs().toArray(new String[0]));
+        List<String> pacmanAIs = Stream.concat(Stream.of("Human"), pacmanAIRegistry.getAvailableAIs().stream()).collect(Collectors.toList());
+        pacmanAiSelect.setItems(pacmanAIs.toArray(new String[0]));
         table.add(pacmanAiSelect).row();
 
 
@@ -129,8 +131,8 @@ public class ReplayMenu {
             for (int i = 0; i < countSelect.getSelected(); i++) {
                 aiFieldsTable.add(new Label("Ghost " + (i + 1) + " AI:", skin)).padRight(10);
 
-                SelectBox<GhostAIType> aiSelect = new SelectBox<>(skin);
-                aiSelect.setItems(aiRegistry.getAvailableAIs().toArray(new GhostAIType[0]));
+                SelectBox<String> aiSelect = new SelectBox<>(skin);
+                aiSelect.setItems(aiRegistry.getAvailableAIs().toArray(new String[0]));
                 aiSelect.setName("ai_select_" + i);
 
                 aiFieldsTable.add(aiSelect).width(150).row();
@@ -150,15 +152,19 @@ public class ReplayMenu {
         startBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
-                String selectedPacmanAI= pacmanAiSelect.getSelected();
-                PacmanAI pacmanAI= pacmanAIRegistry.createAI(selectedPacmanAI);
-                controller.setPacmanAI(pacmanAI);
+                String selectedPacmanAI = pacmanAiSelect.getSelected();
+                if ("Human".equals(selectedPacmanAI)) {
+                    controller.setPacmanAI(null);
+                } else {
+                    PacmanAI pacmanAI = pacmanAIRegistry.createAI(selectedPacmanAI);
+                    controller.setPacmanAI(pacmanAI);
+                }
 
                 List<GhostConfig> configs = new ArrayList<>();
                 String[] colors = {"Blue", "Pink", "Green", "White"};
 
                 for (int i = 0; i < countSelect.getSelected(); i++) {
-                    SelectBox<GhostAIType> sb = aiFieldsTable.findActor("ai_select_" + i);
+                    SelectBox<String> sb = aiFieldsTable.findActor("ai_select_" + i);
                     configs.add(new GhostConfig(colors[i], sb.getSelected()));
                 }
                 try {
@@ -257,9 +263,9 @@ public class ReplayMenu {
             aiTable.clear();
 
             for (int i = 0; i < countSelect.getSelected(); i++) {
-                SelectBox<GhostAIType> sb = new SelectBox<>(skin);
+                SelectBox<String> sb = new SelectBox<>(skin);
 
-                sb.setItems(aiRegistry.getAvailableAIs().toArray(new GhostAIType[0]));
+                sb.setItems(aiRegistry.getAvailableAIs().toArray(new String[0]));
                 sb.setName("comp_ai_" + i);
 
                 aiTable.add(new Label("Ghost " + (i + 1), skin));
@@ -283,7 +289,7 @@ public class ReplayMenu {
                 List<GhostConfig> configs = new ArrayList<>();
 
                 for (int i = 0; i < countSelect.getSelected(); i++) {
-                    SelectBox<GhostAIType> sb = aiTable.findActor("comp_ai_" + i);
+                    SelectBox<String> sb = aiTable.findActor("comp_ai_" + i);
 
                     configs.add(new GhostConfig(
                             "Color" + i,

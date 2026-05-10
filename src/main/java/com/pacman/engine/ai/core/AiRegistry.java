@@ -9,26 +9,26 @@ import java.util.function.Supplier;
 
 public class AiRegistry {
 
-    private final Map<GhostAIType, Supplier<GhostAI>> registry = new HashMap<>();
+    private final Map<String, Supplier<GhostAI>> registry = new HashMap<>();
 
     public AiRegistry() {
-        registry.put(GhostAIType.RANDOM, RandomMoveAI::new);
-        registry.put(GhostAIType.SIMPLE_HUNTER, SimpleHunterAI::new);
-        registry.put(GhostAIType.SOCIAL, SocialGhostAI::new);
-        registry.put(GhostAIType.CARTOGRAPHER, CartographerAI::new);
-        registry.put(GhostAIType.SWARM, SwarmAI::new);
-        registry.put(GhostAIType.TRUE_GHOST, TrueGhostAI::new);
-        registry.put(GhostAIType.NEURAL_AMBUSHER, NeuralAmbusherAI::new);
+        registry.put("RANDOM", RandomMoveAI::new);
+        registry.put("SIMPLE_HUNTER", SimpleHunterAI::new);
+        registry.put("SOCIAL", SocialGhostAI::new);
+        registry.put("CARTOGRAPHER", CartographerAI::new);
+        registry.put("SWARM", SwarmAI::new);
+        registry.put("TRUE_GHOST", TrueGhostAI::new);
+        registry.put("NEURAL_AMBUSHER", NeuralAmbusherAI::new);
     }
 
-    public GhostAI createAI(GhostAIType type) {
+    public GhostAI createAI(String type) {
         Supplier<GhostAI> supplier =
-                registry.getOrDefault(type, registry.get(GhostAIType.RANDOM));
+                registry.getOrDefault(type, registry.get("RANDOM"));
 
         return supplier.get();
     }
 
-    public Set<GhostAIType> getAvailableAIs() {
+    public Set<String> getAvailableAIs() {
         return registry.keySet();
     }
 }

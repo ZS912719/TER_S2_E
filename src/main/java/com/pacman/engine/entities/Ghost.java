@@ -1,6 +1,5 @@
 package com.pacman.engine.entities;
 
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.ai.memory.InternalMap;
 import com.pacman.engine.ai.memory.PacmanBeliefMap;
 import com.pacman.engine.model.Direction;
@@ -11,36 +10,34 @@ import lombok.Setter;
 
 import java.util.*;
 
+@Getter
 public class Ghost extends Entity {
-    @Getter
     private final String name;
-    @Getter
     private final int spawnNodeId;
-    @Getter @Setter
+    @Setter
     private boolean insideGhostHouse;
-    @Getter @Setter
+    @Setter
     private GhostAI AI;
-    @Getter
     private final GhostConfig config;
 
     private final List<Integer> initialExitPath;
     private final Queue<Integer> forcedExitPath;
     private final Deque<Integer> trackedTrail = new ArrayDeque<>();
     private static final int MAX_TRACKED_TRAIL_SIZE = 8;
-    @Getter @Setter
+    @Setter
     private Integer lastKnownPacmanNode = null;
 
-    @Getter @Setter
+    @Setter
     private int ticksSincePacmanSeen = Integer.MAX_VALUE;
     private final Deque<Integer> recentNodes = new ArrayDeque<>();
     private static final int MAX_RECENT_NODES = 36;
     private final InternalMap internalMap = new InternalMap();
     private final PacmanBeliefMap beliefMap = new PacmanBeliefMap();
-    @Getter @Setter
+    @Setter
     private boolean phasing = false;
-    @Getter @Setter
+    @Setter
     private int phasingCooldown = 0;
-    @Getter @Setter
+    @Setter
     private int phasingDuration = 0;
 
 
@@ -137,7 +134,7 @@ public class Ghost extends Entity {
     }
     public PacmanBeliefMap getBeliefMap() { return beliefMap; }
 
-    public GhostAIType getAiType() {
+    public String getAiType() {
         return config.getAiType();
     }
 

@@ -340,7 +340,7 @@ public class SwarmAI implements GhostAI {
 
     private List<Ghost> getSwarms(GameState state) {
         return state.getGhosts().stream()
-                .filter(g -> g.getAiType() == GhostAIType.SWARM)
+                .filter(g -> g.getAiType() == "SWARM")
                 .toList();
     }
 
@@ -451,7 +451,7 @@ public class SwarmAI implements GhostAI {
 
         for (Ghost other : state.getGhosts()) {
             if (other == ghost) continue;
-            if (other.getAiType() != GhostAIType.SWARM) continue;
+            if (other.getAiType() != "SWARM") continue;
 
             int distance = maze.manhattanDistance(candidateNode, other.getNodeId());
 

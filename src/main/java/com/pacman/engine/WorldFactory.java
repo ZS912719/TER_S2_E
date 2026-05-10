@@ -1,7 +1,6 @@
 package com.pacman.engine;
 import com.pacman.engine.ai.core.AiRegistry;
 import com.pacman.engine.ai.core.GhostAI;
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Pacman;
@@ -38,10 +37,10 @@ public class WorldFactory {
 
         public List<Ghost> createGhosts() {
             List<GhostConfig> defaults = Arrays.asList(
-                    new GhostConfig("Blue", GhostAIType.RANDOM),
-                    new GhostConfig("Pink", GhostAIType.RANDOM),
-                    new GhostConfig("Green", GhostAIType.RANDOM),
-                    new GhostConfig("White", GhostAIType.RANDOM)
+                    new GhostConfig("Blue", "RANDOM"),
+                    new GhostConfig("Pink", "RANDOM"),
+                    new GhostConfig("Green", "RANDOM"),
+                    new GhostConfig("White", "RANDOM")
             );
             return createCustomGhosts(defaults);
         }
