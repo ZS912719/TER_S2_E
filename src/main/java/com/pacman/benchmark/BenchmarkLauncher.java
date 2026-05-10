@@ -50,7 +50,7 @@ public class BenchmarkLauncher {
         for (int width : mazeWidths) {
             for (int height : mazeHeights) {
                 for (int teamSize : teamSizes) {
-                    List<List<String>> teamCombinations = generateTeamCombinations(availableGhostAIs, teamSize);
+                    List<List<String>> teamCombinations = getCuratedTeamCombinations(availableGhostAIs, teamSize);
                     for (List<String> teamCombination : teamCombinations) {
                         List<GhostConfig> ghostConfigs = new ArrayList<>();
                         for (int i = 0; i < teamSize; i++) {
@@ -72,23 +72,23 @@ public class BenchmarkLauncher {
         }
     }
 
-    private static List<List<String>> generateTeamCombinations(List<String> availableAIs, int teamSize) {
+    private static List<List<String>> getCuratedTeamCombinations(List<String> availableAIs, int teamSize) {
         List<List<String>> combinations = new ArrayList<>();
-        generateCombinationsRecursive(availableAIs, teamSize, new ArrayList<>(), combinations);
-        return combinations;
-    }
 
-    private static void generateCombinationsRecursive(List<String> availableAIs, int teamSize, List<String> currentCombination, List<List<String>> combinations) {
-        if (currentCombination.size() == teamSize) {
-            combinations.add(new ArrayList<>(currentCombination));
-            return;
-        }
-
+        // 1. Homogeneous Teams
         for (String ai : availableAIs) {
-            currentCombination.add(ai);
-            generateCombinationsRecursive(availableAIs, teamSize, currentCombination, combinations);
-            currentCombination.remove(currentCombination.size() - 1);
+            combinations.add(Collections.nCopies(teamSize, ai));
         }
+
+        // 2. Curated Heterogeneous Teams (only for size 4)
+        if (teamSize == 4) {
+            combinations.add(Arrays.asList("SIMPLE_HUNTER", "SIMPLE_HUNTER", "SOCIAL", "RANDOM"));
+            combinations.add(Arrays.asList("CARTOGRAPHER", "CARTOGRAPHER", "SIMPLE_HUNTER", "SIMPLE_HUNTER"));
+            combinations.add(Arrays.asList("SWARM", "SWARM", "SWARM", "RANDOM"));
+        }
+        
+        // Remove duplicates
+        return combinations.stream().distinct().collect(Collectors.toList());
     }
 
     private static void runBenchmark(int width, int height, long seed, int repetition, List<GhostConfig> ghostConfigs, PacmanAI pacmanAI) throws JsonProcessingException {
@@ -106,7 +106,7 @@ public class BenchmarkLauncher {
         List<Ghost> ghosts1 = factory.createCustomGhosts(ghostConfigs);
         GameState gameState1 = new GameState(mazeMap, pacman1, ghosts1, new HashSet<>(), new HashSet<>());
         GameEngine gameEngine1 = new GameEngine(gameState1, new CollisionHandler(), new PickupHandler(), new JSONReplayRepository(), factory, aiRegistry, apiHandler);
-        benchmarkFindPoint(gameEngine1, gameState1, seed, width, height, repetition, ghostConfigs, pacmanAI);
+        benchmarkFindPoint(gameEngine1, gameState1, seed, width, height, repetition, ghostConfigs);
 
         // Setup for Part 2
         Pacman pacman2 = factory.createPacman();
@@ -118,7 +118,7 @@ public class BenchmarkLauncher {
         benchmarkCatchPacman(gameEngine2, gameState2, seed, width, height, repetition, ghostConfigs, pacmanAI);
     }
 
-    private static void benchmarkFindPoint(GameEngine gameEngine, GameState gameState, long seed, int width, int height, int repetition, List<GhostConfig> ghostConfigs, PacmanAI pacmanAI) {
+    private static void benchmarkFindPoint(GameEngine gameEngine, GameState gameState, long seed, int width, int height, int repetition, List<GhostConfig> ghostConfigs) {
         List<Integer> validNodes = new ArrayList<>(gameState.getMazeMap().getNavigationGraph().keySet());
         if (validNodes.isEmpty()) return;
 
