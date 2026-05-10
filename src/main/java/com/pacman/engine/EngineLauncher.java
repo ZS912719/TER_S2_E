@@ -40,8 +40,7 @@ public class EngineLauncher {
 
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
-        // Pacman pacman = factory.createPacman();
-        Pacman pacman = factory.createAIPacman("Survival");
+        Pacman pacman = factory.createPacman();
 
         List<Ghost> ghosts = factory.createGhosts();
 
@@ -54,6 +53,7 @@ public class EngineLauncher {
         ReplayRepository replayRepository = new JSONReplayRepository();
         GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry, apiHandler);
         GameController gameController = new GameController(gameEngine);
+        gameController.clearAI();
 
         String mazeId = "maze_" + System.currentTimeMillis();
         try {

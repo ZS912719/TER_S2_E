@@ -16,7 +16,7 @@ public class CartographerSharingService {
 
     public void shareFromCartographers(List<Ghost> ghosts, MazeMap maze) {
         List<Ghost> cartographers = ghosts.stream()
-                .filter(g -> g.getAiType() == GhostAIType.CARTOGRAPHER)
+                .filter(g -> g.getAiType() == "CARTOGRAPHER")
                 .toList();
 
         for (Ghost cartographer : cartographers) {

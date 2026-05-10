@@ -13,7 +13,7 @@ public class SwarmBeliefService {
         MazeMap maze = state.getMazeMap();
 
         List<Ghost> swarms = state.getGhosts().stream()
-                .filter(g -> g.getAiType() == GhostAIType.SWARM)
+                .filter(g -> g.getAiType() == "SWARM")
                 .toList();
 
         for (Ghost swarm : swarms) {

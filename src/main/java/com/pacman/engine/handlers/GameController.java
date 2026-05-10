@@ -35,7 +35,7 @@ public class GameController extends InputAdapter{
         
         Pacman pacman = gameEngine.getState().getPacman();
         
-        if (pacman.getPacmanAI() != null) {
+        if (pacmanAI != null) {
             gameStarted = true;
         } else {
             updateInput();
@@ -48,8 +48,8 @@ public class GameController extends InputAdapter{
         moveCooldown -= delta;
 
         if (moveCooldown <= 0f) {
-            if (pacman.getPacmanAI() != null) {
-                queuedDirection = pacman.getPacmanAI().getNextDirection(pacman, gameEngine.getState());
+            if (pacmanAI != null) {
+                queuedDirection = pacmanAI.getNextDirection(pacman, gameEngine.getState());
             }
             
             pacman.setPreviousNodeId(pacman.getNodeId());
@@ -96,4 +96,7 @@ public class GameController extends InputAdapter{
         }
     }
 
+    public void clearAI() {
+        this.pacmanAI = null;
+    }
 }

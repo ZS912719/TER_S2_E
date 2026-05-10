@@ -1,7 +1,6 @@
 package com.pacman.engine.ai.pacman;
 
 import com.pacman.engine.GameState;
-import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 
@@ -21,7 +20,8 @@ public class RandomPacmanAI implements PacmanAI {
         this.random = new Random(seed);
     }
 
-    public Direction getNextDirection(Pacman pacman, GameState state) {
+    public Direction getNextDirection(Pacman pacman,GameState state) {
+
         List<Direction> possibleDirections = new ArrayList<>();
         for (Direction dir : Direction.values()) {
             if (state.getMazeMap().getNeighborInDirection(pacman.getNodeId(), dir) != null) {

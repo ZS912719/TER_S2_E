@@ -4,7 +4,6 @@ package com.pacman.engine;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.engine.ai.cartographer.CartographerSharingService;
 import com.pacman.engine.ai.core.AiRegistry;
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.ai.perception.PerceptionService;
 import com.pacman.engine.ai.swarm.SwarmBeliefService;
 import com.pacman.engine.ai.swarm.SwarmCommunicationService;
@@ -167,7 +166,7 @@ public class GameEngine {
                     ghost.rememberRecentNode(nextNode);
                     ghost.rememberTrailNode(nextNode);
 
-                    visitedNodesByGhosts.add(ghost.getNodeId());
+                    state.recordGhostTrail(ghost.getNodeId());
                     continue;
                 }
             }
@@ -187,7 +186,7 @@ public class GameEngine {
 
             ejectGhostIfStuckInWall(ghost);
 
-            visitedNodesByGhosts.add(ghost.getNodeId());
+            state.recordGhostTrail(ghost.getNodeId());
         }
     }
 
@@ -343,15 +342,15 @@ public class GameEngine {
         this.worldFactory = new WorldFactory(originalMaze, aiRegistry);
 
         List<GhostConfig> replayConfigs = new ArrayList<>();
-        Map<String, GhostAIType> savedAIs = metadata.getGhostAIs();
+        Map<String, String> savedAIs = metadata.getGhostAIs();
 
         if (savedAIs == null || savedAIs.isEmpty()) {
             String[] colors = {"Blue", "Pink", "Green", "White"};
             for (int i = 0; i < metadata.getGhostCount(); i++) {
-                replayConfigs.add(new GhostConfig(colors[i % 4], GhostAIType.RANDOM));
+                replayConfigs.add(new GhostConfig(colors[i % 4], "RANDOM"));
             }
         } else {
-            for (Map.Entry<String, GhostAIType> entry : savedAIs.entrySet()) {
+            for (Map.Entry<String, String> entry : savedAIs.entrySet()) {
                 replayConfigs.add(new GhostConfig(entry.getKey(), entry.getValue()));
             }
         }
@@ -373,7 +372,7 @@ public class GameEngine {
 
     public void initializeRecording(long seed, int width, int height) {
         this.recordedFrames.clear();
-        Map<String, GhostAIType> ghostAIs = new HashMap<>();
+        Map<String, String> ghostAIs = new HashMap<>();
         for (Ghost ghost : state.getGhosts()) {
             ghostAIs.put(
                     ghost.getName(),

@@ -13,7 +13,7 @@ public class SwarmCommunicationService {
 
     public void sharePacmanMemory(List<Ghost> ghosts) {
         List<Ghost> swarms = ghosts.stream()
-                .filter(g -> g.getAiType() == GhostAIType.SWARM)
+                .filter(g -> g.getAiType() == "SWARM")
                 .toList();
 
         Optional<Ghost> bestInformer = swarms.stream()

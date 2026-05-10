@@ -36,6 +36,7 @@ public class GameState {
 
     private final SocialBoard socialBoard = new SocialBoard();
     private final Set<Integer> visitedNodesByPacman;
+    private final Set<Integer> visitedNodesByGhosts;
 
     public GameState(MazeMap mazeMap,
                      Pacman pacman,
@@ -52,6 +53,7 @@ public class GameState {
         this.powerModeTimer = 0f;
         this.pacmanSpawnNode = pacman.getNodeId();
         this.visitedNodesByPacman = new HashSet<>();
+        this.visitedNodesByGhosts = new HashSet<>();
     }
 
     public Set<Integer> getCoins() {
@@ -116,10 +118,6 @@ public class GameState {
 
         clearPacmanTrail();
         recordPacmanTrail(pacmanSpawnNode);
-
-        if (pacman.getPacmanAI() != null) {
-            pacman.getPacmanAI().onRespawn();
-        }
     }
     public void replaceItems(Set<Integer> newCoins, Set<Integer> newBigCoins) {
         this.coins.clear();
@@ -140,6 +138,10 @@ public class GameState {
             pacmanTrail.removeFirst();
         }
     }
+    
+    public void recordGhostTrail(int nodeId) {
+        visitedNodesByGhosts.add(nodeId);
+    }
 
     public List<Integer> getPacmanTrail() {
         return List.copyOf(pacmanTrail);
@@ -152,6 +154,10 @@ public class GameState {
 
     public Set<Integer> getVisitedNodesByPacman() {
         return Collections.unmodifiableSet(visitedNodesByPacman);
+    }
+    
+    public Set<Integer> getVisitedNodesByGhosts() {
+        return Collections.unmodifiableSet(visitedNodesByGhosts);
     }
 
     public SocialBoard getSocialBoard() {
@@ -173,6 +179,4 @@ public class GameState {
     public void resetLives(){
         this.lives = 3;
     }
-
-
 }

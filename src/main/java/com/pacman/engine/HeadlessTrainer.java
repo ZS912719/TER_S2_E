@@ -63,10 +63,10 @@ public class HeadlessTrainer {
 
             // Set up classic ghost configurations
             List<GhostConfig> ghostConfigs = Arrays.asList(
-                    new GhostConfig("Blue", GhostAIType.SIMPLE_HUNTER),
-                    new GhostConfig("Pink", GhostAIType.RANDOM),
-                    new GhostConfig("Green", GhostAIType.SOCIAL),
-                    new GhostConfig("White", GhostAIType.RANDOM)
+                    new GhostConfig("Blue", "SIMPLE_HUNTER"),
+                    new GhostConfig("Pink", "RANDOM"),
+                    new GhostConfig("Green", "SOCIAL"),
+                    new GhostConfig("White", "RANDOM")
             );
 
             TacticalAI tacticalAI = new TacticalAI();
