@@ -3,6 +3,9 @@ package com.pacman.engine.ai.pacman.qlearning;
 import com.pacman.engine.ai.pacman.desires.DesireType;
 import com.pacman.engine.model.Direction;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -19,10 +22,12 @@ import java.util.Map;
  * Maintains a multidimensional matrix: DesireType -> QState -> Direction -> Q-Value (Double)
  */
 public class QTable implements Serializable {
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 4L;
 
-    private final double alpha; // Learning Rate: determines the weight of new information
-    private final double gamma; // Discount Factor: determines the importance of future rewards
+    @Setter
+    @Getter
+    private double alpha; // Learning Rate: determines the weight of new information
+    private double gamma; // Discount Factor: determines the importance of future rewards
 
     // Core storage structure, segregated by DesireType
     private final Map<DesireType, Map<QState, Map<Direction, Double>>> table;

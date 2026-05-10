@@ -3,6 +3,9 @@ package com.pacman.engine.ai.pacman.qlearning;
 import com.pacman.engine.ai.pacman.desires.DesireType;
 import com.pacman.engine.model.Direction;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.List;
 import java.util.Random;
 
@@ -10,6 +13,8 @@ import java.util.Random;
  * Responsible for Q-Learning policy execution, implementing the epsilon-greedy mechanism.
  */
 public class QPolicy {
+    @Getter
+    @Setter
     private double epsilon; // Exploration rate (0.0 ~ 1.0)
     private final double epsilonDecay; // Decay rate for epsilon
     private final double minEpsilon; // Minimum exploration rate
@@ -53,9 +58,5 @@ public class QPolicy {
         if (epsilon > minEpsilon) {
             epsilon *= epsilonDecay;
         }
-    }
-    
-    public double getEpsilon() {
-        return this.epsilon;
     }
 }

@@ -13,7 +13,10 @@ public record QState(
     boolean isPowered,
     Direction closestCoinDirection,
     boolean isFleeing,
-    boolean isCornered
+    boolean isCornered,
+    int remainingCoins,
+    int remainingBigCoins,
+    int activeGhostsCount
 ) implements Serializable {
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 4L;
 }
