@@ -20,8 +20,6 @@ public class QPolicy {
     private final double epsilonDecay; // Decay rate for epsilon
     private final double minEpsilon; // Minimum exploration rate
     private final Random random;
-
-    // 🌟 新增：记录上一步的动作，用于在推理期保持物理惯性
     private Direction lastAction = null;
 
     public QPolicy(double initialEpsilon, double epsilonDecay, double minEpsilon) {

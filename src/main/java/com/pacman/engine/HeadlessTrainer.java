@@ -2,9 +2,8 @@
 // package com.pacman.engine;
 
 // import com.pacman.engine.ai.core.AiRegistry;
-// import com.pacman.engine.ai.core.GhostAIType;
-// import com.pacman.engine.ai.ghosts.SimpleHunterAI;
 // import com.pacman.engine.ai.pacman.TacticalAI;
+// import com.pacman.engine.entities.Ghost;
 // import com.pacman.engine.entities.Pacman;
 // import com.pacman.engine.handlers.APIHandler;
 // import com.pacman.engine.handlers.CollisionHandler;
@@ -17,8 +16,10 @@
 // import java.io.File;
 // import java.io.FileWriter;
 // import java.io.PrintWriter;
+// import java.util.ArrayList;
 // import java.util.Arrays;
 // import java.util.List;
+// import java.util.Queue;
 // import java.util.Set;
 
 // /**
@@ -52,33 +53,40 @@
 //             MazeMap initialMap = apiHandler.createMazeLocaly(standardWidth, standardHeight, 42);
 
 //             WorldFactory worldFactory = new WorldFactory(initialMap, aiRegistry);
+//             GameState gameState = new GameState(initialMap, new Pacman(0, null), List.of(), Set.of(), Set.of());
 
-//             Pacman dummyPacman = new Pacman(0, null);
-//             GameState gameState = new GameState(initialMap, dummyPacman, List.of(), Set.of(), Set.of());
-
-//             GameEngine engine = new GameEngine(
-//                     gameState, collisionHandler, pickupHandler, 
-//                     new JSONReplayRepository(), worldFactory, aiRegistry, apiHandler
-//             );
-//             GameController controller = new GameController(engine);
-
-//             // Set up classic ghost configurations
 //             List<GhostConfig> ghostConfigs = Arrays.asList(
-//                     new GhostConfig("Blue", GhostAIType.SWARM),
-//                     new GhostConfig("Pink", GhostAIType.SWARM),
-//                     new GhostConfig("Green", GhostAIType.SWARM),
-//                     new GhostConfig("White", GhostAIType.SWARM)
+//                     new GhostConfig("Blue", "SWARM"),
+//                     new GhostConfig("Pink", "SWARM"),
+//                     new GhostConfig("Green", "SWARM"),
+//                     new GhostConfig("White", "SWARM")
 //             );
 
-//             TacticalAI tacticalAI = new TacticalAI(true); //TODO: activate training mode here!!
-            
+//             List<Ghost> ghosts = worldFactory.createCustomGhosts(ghostConfigs);
+
+//             TacticalAI tacticalAI = new TacticalAI(false); //TODO: activate training mode here!!
+
 //             // 2. Main training loop
 //             for (int episode = 1; episode <= TOTAL_EPISODES; episode++) {
+//                 gameState.getGhosts().clear();
+//                 gameState.getGhosts().addAll(ghosts);
+//                 GameEngine engine = new GameEngine(
+//                         gameState, collisionHandler, pickupHandler, 
+//                         new JSONReplayRepository(), worldFactory, aiRegistry, apiHandler
+//                 );
 //                 engine.startNewCustomGame(ghostConfigs);
 //                 Pacman pacman = engine.getState().getPacman();
 //                 pacman.setPacmanAI(tacticalAI);
-//                 tacticalAI.prepareForNewEpisode();
 
+//                 List<Ghost> engineGhosts = engine.getState().getGhosts();
+//                 for (int i = 0; i < engineGhosts.size(); i++) {
+//                     engineGhosts.get(i).setAI(ghosts.get(i).getAI());
+//                 }
+
+//                 GameController controller = new GameController(engine);
+//                 controller.setPacmanAI(tacticalAI);
+
+//                 tacticalAI.prepareForNewEpisode();
 //                 double currentEpsilon = tacticalAI.getQPolicy().getEpsilon();
 
 //                 double progress = (double) episode / TOTAL_EPISODES;
@@ -98,7 +106,7 @@
 //                         break;
 //                     }
                     
-//                     if (tacticalAI.isEpisodeOver()) {
+//                     if (tacticalAI.isEpisodeOver() || engine.isGameOver()) {
 //                         result = "DEATH";
 //                         break; 
 //                     }
