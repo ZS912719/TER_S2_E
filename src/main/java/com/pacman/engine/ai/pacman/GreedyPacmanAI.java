@@ -5,8 +5,6 @@ import com.pacman.engine.model.Direction;
 import com.pacman.engine.GameState;
 import com.pacman.engine.model.MazeMap;
 
-import java.util.*;
-
 public class GreedyPacmanAI implements PacmanAI {
 
     private final ExplorerLogic explorerLogic = new ExplorerLogic();

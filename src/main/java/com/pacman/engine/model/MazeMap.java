@@ -1,11 +1,9 @@
 package com.pacman.engine.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pacman.generator.MazeGenerator;
-import com.pacman.generator.Node;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
 import java.util.Collections;
@@ -28,8 +26,6 @@ public class MazeMap {
         public Map<String, Integer> size;
         public List<List<Integer>> edges;
         public List<Object> nodes;
-
-
         public RawMazeData() {}
     }
 

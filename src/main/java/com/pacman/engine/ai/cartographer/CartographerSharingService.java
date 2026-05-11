@@ -1,9 +1,7 @@
 package com.pacman.engine.ai.cartographer;
 
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.model.MazeMap;
-
 import java.util.List;
 
 public class CartographerSharingService {

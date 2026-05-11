@@ -1,7 +1,6 @@
 package com.pacman.engine.ai.swarm;
 
 import com.pacman.engine.GameState;
-import com.pacman.engine.ai.core.GhostAIType;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.model.MazeMap;
 

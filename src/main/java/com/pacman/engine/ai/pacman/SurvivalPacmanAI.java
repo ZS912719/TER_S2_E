@@ -7,7 +7,6 @@ import com.pacman.engine.GameState;
 import com.pacman.engine.model.MazeMap;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 public class SurvivalPacmanAI implements PacmanAI {
 

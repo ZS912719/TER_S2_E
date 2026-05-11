@@ -7,8 +7,6 @@ import com.pacman.engine.GameState;
 import com.pacman.engine.model.MazeMap;
 
 import java.util.*;
-import java.util.stream.Collectors;
-
 public class StrategicLurerPacmanAI implements PacmanAI {
 
     private enum State { CHARGING, COMMIT, ATTACK, COOLDOWN }
