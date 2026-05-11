@@ -1,24 +1,32 @@
-package com.pacman.engine.ai;
+package com.pacman.engine.ai.pacman;
 
-import com.pacman.engine.GameState;
-import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.MazeMap;
+import com.pacman.engine.GameState;
+import com.pacman.engine.entities.Pacman;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-public final class GhostMovementHelper {
+/*
+This is the baseline pacman's AI and it takes random moves!
+*/
+public class BasicAI implements PacmanAI {
+    
+    private final Random random = new Random();
 
-    private GhostMovementHelper() {}
+    @Override
+    public Direction getNextDirection(Pacman pacman, GameState state) {
+        return getSmoothedRandomDirection(pacman, state, random);
+    }
 
-    public static Direction getSmoothedRandomDirection(Ghost ghost, GameState state, Random random) {
+    private Direction getSmoothedRandomDirection(Pacman pacman, GameState state, Random random) {
         MazeMap map = state.getMazeMap();
-        int currentNode = ghost.getNodeId();
-        int previousNode = ghost.getPreviousNodeId();
-        Direction currentDirection = ghost.getDirection();
+        int currentNode = pacman.getNodeId();
+        int previousNode = pacman.getPreviousNodeId();
+        Direction currentDirection = pacman.getDirection();
 
         List<Direction> validDirections = new ArrayList<>();
 
@@ -78,28 +86,5 @@ public final class GhostMovementHelper {
         Collections.shuffle(validDirections, random);
         return validDirections.get(0);
     }
-
-    public static Direction calculateDirection(int from, int to, MazeMap map, Direction fallback) {
-        int fromRow = map.getRow(from);
-        int fromCol = map.getCol(from);
-        int toRow = map.getRow(to);
-        int toCol = map.getCol(to);
-
-        if (toRow < fromRow) return Direction.UP;
-        if (toRow > fromRow) return Direction.DOWN;
-
-        if (fromRow == toRow) {
-            if (fromCol == 0 && toCol == map.getWidth() - 1) {
-                return Direction.LEFT;
-            }
-            if (fromCol == map.getWidth() - 1 && toCol == 0) {
-                return Direction.RIGHT;
-            }
-
-            if (toCol < fromCol) return Direction.LEFT;
-            if (toCol > fromCol) return Direction.RIGHT;
-        }
-
-        return fallback;
-    }
 }
+

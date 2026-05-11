@@ -9,5 +9,5 @@ public interface ReplayRepository {
     void save(String id, ReplaySession session) throws IOException;
     ReplaySession load(String id) throws IOException;
     List<String> listAvailableReplays();
-    MazeMap loadMaze(String mazeId) throws IOException;
+    MazeMap loadMaze(long seed, int width, int height) throws IOException;
 }

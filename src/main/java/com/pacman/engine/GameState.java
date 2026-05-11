@@ -15,13 +15,19 @@ public class GameState {
     private MazeMap mazeMap;
     @Getter
     private final Pacman pacman;
-    @Getter
-    private final int pacmanSpawnNode;
+    @Getter @Setter
+    private int pacmanSpawnNode;
     @Getter
     private final List<Ghost> ghosts;
 
+    @Getter
+    private int lives = 3;
+@Getter
+private int powerPelletsEatenCount;
     private final Set<Integer> coins;
     private final Set<Integer> bigCoins;
+    @Getter
+    private int ghostsEatenCount;
     @Getter
     private int collectedCoinsCount;
     private float powerModeTimer;
@@ -30,6 +36,8 @@ public class GameState {
     private static final int MAX_TRAIL_SIZE = 20;
 
     private final SocialBoard socialBoard = new SocialBoard();
+    private final Set<Integer> visitedNodesByPacman;
+    private final Set<Integer> visitedNodesByGhosts;
 
     public GameState(MazeMap mazeMap,
                      Pacman pacman,
@@ -41,9 +49,12 @@ public class GameState {
         this.ghosts = new ArrayList<>(ghosts);
         this.coins = new HashSet<>(coins);
         this.bigCoins = new HashSet<>(bigCoins);
+        this.ghostsEatenCount = 0;
         this.collectedCoinsCount = 0;
         this.powerModeTimer = 0f;
         this.pacmanSpawnNode = pacman.getNodeId();
+        this.visitedNodesByPacman = new HashSet<>();
+        this.visitedNodesByGhosts = new HashSet<>();
     }
 
     public Set<Integer> getCoins() {
@@ -73,6 +84,10 @@ public class GameState {
             collectedCoinsCount++;
             activatePowerMode(8f); // 8 secondes, to adjust
         }
+    }
+
+    public void incrementGhostsEatenCount() {
+        ghostsEatenCount++;
     }
 
     public void activatePowerMode(float durationSeconds) {
@@ -116,12 +131,17 @@ public class GameState {
         if (!pacmanTrail.isEmpty() && pacmanTrail.peekLast() == nodeId) {
             return;
         }
+        visitedNodesByPacman.add(nodeId);
 
         pacmanTrail.addLast(nodeId);
 
         while (pacmanTrail.size() > MAX_TRAIL_SIZE) {
             pacmanTrail.removeFirst();
         }
+    }
+    
+    public void recordGhostTrail(int nodeId) {
+        visitedNodesByGhosts.add(nodeId);
     }
 
     public List<Integer> getPacmanTrail() {
@@ -130,11 +150,36 @@ public class GameState {
 
     public void clearPacmanTrail() {
         pacmanTrail.clear();
+        visitedNodesByPacman.clear();
+    }
+
+    public Set<Integer> getVisitedNodesByPacman() {
+        return Collections.unmodifiableSet(visitedNodesByPacman);
+    }
+    
+    public Set<Integer> getVisitedNodesByGhosts() {
+        return Collections.unmodifiableSet(visitedNodesByGhosts);
     }
 
     public SocialBoard getSocialBoard() {
         return socialBoard;
     }
 
+    public boolean isWin(){
+        return coins.isEmpty() && bigCoins.isEmpty();
+    }
 
+    public boolean isLoss(){
+        return lives <=0;
+    }
+
+    public void loseLife(){
+        lives--;
+    }
+
+    public void resetLives(){
+        this.lives = 3;
+    }
+
+    public  void incrementPowerPellets(){powerPelletsEatenCount++;}
 }

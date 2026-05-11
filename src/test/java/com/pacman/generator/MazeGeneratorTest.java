@@ -12,7 +12,7 @@ public class MazeGeneratorTest {
     private final int MAZE_WIDTH = 14;
     private final int MAZE_HEIGHT = 15;
     private final long SEED = 33;
-    
+
     private Maze maze;
     private MazeGenerator generator;
 
@@ -27,10 +27,10 @@ public class MazeGeneratorTest {
     void testMazeDimensionsAreCorrect() {
         assertEquals(MAZE_WIDTH, generator.getMaze().getWidth(), "Maze width should match the specified width.");
         assertEquals(MAZE_HEIGHT, generator.getMaze().getHeight(), "Maze height should match the specified height.");
-        
+
         int expectedExpandedWidth = MAZE_WIDTH * 2 + 1;
         int expectedExpandedHeight = MAZE_HEIGHT * 2 + 1;
-        
+
         assertEquals(expectedExpandedWidth, generator.getExpandedWidth(), "Expanded width is incorrect.");
         assertEquals(expectedExpandedHeight, generator.getExpandedHeight(), "Expanded height is incorrect.");
     }
@@ -44,7 +44,7 @@ public class MazeGeneratorTest {
         Maze newMaze = new Maze(MAZE_WIDTH, MAZE_HEIGHT);
         MazeGenerator newGenerator = new MazeGenerator(newMaze, currentSeed);
         Map<Integer, List<Integer>> newNavigationGraph = newGenerator.getNavigationGraph();
-        
+
         assertEquals(initialNavigationGraph, newNavigationGraph, "Generators with the same seed must produce identical graphs.");
     }
 
@@ -85,9 +85,9 @@ public class MazeGeneratorTest {
         // Get all nodes outside the ghost house
         List<Integer> navigableNodes = new ArrayList<>(navGraph.keySet());
         navigableNodes.removeAll(ghostHouseNodes);
-        
+
         assertFalse(navigableNodes.isEmpty(), "There should be navigable nodes outside the ghost house.");
-        
+
         Collections.sort(navigableNodes);
         int startNode = navigableNodes.get(0);
 
@@ -155,7 +155,7 @@ public class MazeGeneratorTest {
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols / 2; c++) {
                 int mirroredCol = cols - 1 - c;
-                assertEquals(finalGrid[r][c], finalGrid[r][mirroredCol], 
+                assertEquals(finalGrid[r][c], finalGrid[r][mirroredCol],
                         String.format("Asymmetry detected at row %d between col %d and %d", r, c, mirroredCol));
             }
         }

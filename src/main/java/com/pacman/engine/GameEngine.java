@@ -1,10 +1,16 @@
 // path/to/com/pacman/engine/GameEngine.java
 package com.pacman.engine;
 
-import com.pacman.engine.ai.AiRegistry;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.pacman.engine.ai.cartographer.CartographerSharingService;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.perception.PerceptionService;
+import com.pacman.engine.ai.swarm.SwarmBeliefService;
+import com.pacman.engine.ai.swarm.SwarmCommunicationService;
 import com.pacman.engine.entities.EntityState;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.PickupHandler;
 import com.pacman.engine.model.Direction;
@@ -27,7 +33,9 @@ public class GameEngine {
     private final PickupHandler pickupHandler;
     private WorldFactory worldFactory;
     private final AiRegistry aiRegistry;
-
+    private final APIHandler apiHandler;
+    private final PerceptionService perceptionService = new PerceptionService(4);
+    private final CartographerSharingService cartographerSharingService = new CartographerSharingService(3);
     private MazeMap liveMaze;
     private Set<Integer> liveCoins;
     private Set<Integer> liveBigCoins;
@@ -46,6 +54,8 @@ public class GameEngine {
     private boolean isReplaying = false;
     private ReplayMetadata metadata;
     private final List<ReplayFrame> recordedFrames = new ArrayList<>();
+    private final SwarmCommunicationService swarmCommunicationService = new SwarmCommunicationService();
+    private final SwarmBeliefService swarmBeliefService = new SwarmBeliefService();
 
     @Getter @Setter
     private boolean replayPaused = false;
@@ -58,19 +68,37 @@ public class GameEngine {
     private int comparisonSteps = 0;
     @Getter
     private boolean comparisonGameOver = false;
+    @Getter
+    private final Set<Integer> visitedNodesByGhosts = new HashSet<>();
+    @Getter
+    private boolean gameOver=false;
+    @Getter @Setter
+    private List<GhostConfig> lastGhostConfig;
+    @Getter @Setter
+    private int lastWidth;
+    @Getter @Setter
+    private int lastHeight;
 
-    public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg) {
+    public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg, APIHandler apih) {
         this.state = state;
         this.collisionHandler = colHandler;
         this.pickupHandler = pickHandler;
         this.replayRepository = repo;
         this.worldFactory =wF;
         this.aiRegistry=aireg;
+        this.apiHandler=apih;
     }
 
 
 
     public void update(float delta) {
+        if(gameOver){
+            return;
+        }
+        if(state.isWin()||state.isLoss()){
+            gameOver=true;
+            return;
+        }
         if (isReplaying) {
             if (!replayPaused && !comparisonGameOver) {
                 frameAccumulator += replaySpeed;
@@ -106,39 +134,150 @@ public class GameEngine {
         return true;
     }
 
-    private void updateGhosts() {
+    public void updateGhosts() {
+
+        // 1. Perception + mise à jour des cartes internes
         for (Ghost ghost : state.getGhosts()) {
+            perceptionService.computePerception(ghost, state);
+        }
+
+        // 2. Communication / croyance / partage
+        swarmCommunicationService.sharePacmanMemory(state.getGhosts());
+        swarmBeliefService.updateBeliefs(state);
+
+        cartographerSharingService.shareFromCartographers(
+                state.getGhosts(),
+                state.getMazeMap()
+        );
+
+        // 3. Choix des directions + application du mouvement
+        for (Ghost ghost : state.getGhosts()) {
+
             if (ghost.isInsideGhostHouse() && ghost.hasForcedExitStep()) {
                 Integer nextNode = ghost.nextForcedExitNode();
+
                 if (nextNode != null) {
                     ghost.setPreviousNodeId(ghost.getNodeId());
+
                     Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
                     ghost.setDirection(nextDir);
+
                     ghost.setNodeId(nextNode);
-                    handleGhostHouseExit(ghost);
+                    ghost.pollNextForcedExitNode();
+
+                    if (!ghost.hasForcedExitStep()) {
+                        ghost.setInsideGhostHouse(false);
+                    }
+
+                    ghost.rememberRecentNode(nextNode);
+                    ghost.rememberTrailNode(nextNode);
+
+                    state.recordGhostTrail(ghost.getNodeId());
+                    continue;
                 }
-            } else {
-                Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
-                moveGhost(ghost, nextDir);
             }
+
+            Direction nextDir = ghost.getAI().getNextDirection(ghost, state);
+
+            Integer nextNode = getNextNodeForGhost(ghost, nextDir);
+
+            if (nextNode != null) {
+                ghost.setPreviousNodeId(ghost.getNodeId());
+                ghost.setNodeId(nextNode);
+                ghost.setDirection(nextDir);
+
+                ghost.rememberTrailNode(nextNode);
+                ghost.rememberRecentNode(nextNode);
+            }
+
+            ejectGhostIfStuckInWall(ghost);
+
+            state.recordGhostTrail(ghost.getNodeId());
         }
     }
 
-    public void moveGhost(Ghost ghost, Direction direction) {
-        ghost.setPreviousNodeId(ghost.getNodeId());
-        Integer next = state.getMazeMap().getNeighborInDirection(ghost.getNodeId(), direction);
-        if (next == null) return;
-        ghost.setNodeId(next);
-        ghost.setDirection(direction);
-    }
+    private Integer getNextNodeForGhost(Ghost ghost, Direction direction) {
+        MazeMap maze = state.getMazeMap();
 
-    private void handleGhostHouseExit(Ghost ghost) {
-        if (ghost.isInsideGhostHouse()) {
-            ghost.pollNextForcedExitNode();
-            if (!ghost.hasForcedExitStep()) {
-                ghost.setInsideGhostHouse(false);
+        Integer normalNext = maze.getNeighborInDirection(
+                ghost.getNodeId(),
+                direction
+        );
+
+        if (normalNext != null) {
+            return normalNext;
+        }
+
+        if (!ghost.isPhasing()) {
+            return null;
+        }
+
+        int row = maze.getRow(ghost.getNodeId());
+        int col = maze.getCol(ghost.getNodeId());
+
+        int nextRow = row;
+        int nextCol = col;
+
+        switch (direction) {
+            case UP -> nextRow--;
+            case DOWN -> nextRow++;
+            case LEFT -> nextCol--;
+            case RIGHT -> nextCol++;
+            default -> {
+                return null;
             }
         }
+
+        if (nextRow < 0 || nextRow >= maze.getHeight()) {
+            return null;
+        }
+
+        if (nextCol < 0 || nextCol >= maze.getWidth()) {
+            return null;
+        }
+
+        return maze.getNodeId(nextRow, nextCol);
+    }
+
+    private void ejectGhostIfStuckInWall(Ghost ghost) {
+        MazeMap maze = state.getMazeMap();
+
+        if (ghost.isPhasing()) {
+            return;
+        }
+
+        if (maze.isValidNode(ghost.getNodeId())) {
+            return;
+        }
+
+        Integer nearestValidNode = findNearestValidNode(ghost.getNodeId(), maze);
+
+        if (nearestValidNode != null) {
+            ghost.setPreviousNodeId(nearestValidNode);
+            ghost.setNodeId(nearestValidNode);
+            ghost.rememberRecentNode(nearestValidNode);
+        }
+    }
+
+    private Integer findNearestValidNode(int startNode, MazeMap maze) {
+        int startRow = maze.getRow(startNode);
+        int startCol = maze.getCol(startNode);
+
+        Integer bestNode = null;
+        int bestDistance = Integer.MAX_VALUE;
+
+        for (Integer node : maze.navigationGraph.keySet()) {
+            int distance =
+                    Math.abs(maze.getRow(node) - startRow)
+                            + Math.abs(maze.getCol(node) - startCol);
+
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestNode = node;
+            }
+        }
+
+        return bestNode;
     }
 
     private void runNormalTick(float delta) {
@@ -203,7 +342,7 @@ public class GameEngine {
         ReplaySession session = replayRepository.load(path);
         this.metadata = session.getMetadata();
 
-        MazeMap originalMaze = replayRepository.loadMaze(metadata.getMazeFile());
+        MazeMap originalMaze = metadata.getMazeFile();
         state.setMazeMap(originalMaze);
 
         this.worldFactory = new WorldFactory(originalMaze, aiRegistry);
@@ -214,7 +353,7 @@ public class GameEngine {
         if (savedAIs == null || savedAIs.isEmpty()) {
             String[] colors = {"Blue", "Pink", "Green", "White"};
             for (int i = 0; i < metadata.getGhostCount(); i++) {
-                replayConfigs.add(new GhostConfig(colors[i % 4], "Random"));
+                replayConfigs.add(new GhostConfig(colors[i % 4], "RANDOM"));
             }
         } else {
             for (Map.Entry<String, String> entry : savedAIs.entrySet()) {
@@ -237,15 +376,20 @@ public class GameEngine {
         this.isReplaying = true;
     }
 
-    public void initializeRecording(String mazeName) {
+    public void initializeRecording(long seed, int width, int height) {
         this.recordedFrames.clear();
         Map<String, String> ghostAIs = new HashMap<>();
         for (Ghost ghost : state.getGhosts()) {
-            ghostAIs.put(ghost.getName(), ghost.getAI().getClass().getSimpleName());
+            ghostAIs.put(
+                    ghost.getName(),
+                    ghost.getAiType()
+            );
         }
         this.metadata = new ReplayMetadata(
-                mazeName,
                 state.getGhosts().size(),
+                width,
+                height,
+                seed,
                 ghostAIs
         );
     }
@@ -303,17 +447,36 @@ public class GameEngine {
         }
     }
 
-    public String getCurrentMazeId() {
-        return (metadata != null) ? metadata.getMazeFile() : "default_maze";
-    }
-
-    public void startNewCustomGame(List<GhostConfig> ghostConfigs,String mazeID){
+    public void startNewCustomGame(List<GhostConfig> ghostConfigs, int width, int height) throws JsonProcessingException {
         this.isReplaying = false;
+        this.gameOver=false;
+        this.lastGhostConfig = ghostConfigs;
+        this.lastWidth = width;
+        this.lastHeight = height;
+        int randomSeed=(int) (Math.random() * 1000000);
+        MazeMap newMaze = apiHandler.createNewMaze(width, height, randomSeed);
+        state.setMazeMap(newMaze);
+        this.worldFactory = new WorldFactory(newMaze,aiRegistry);
+
+        Pacman tempPacman = worldFactory.createPacman();
+        state.getPacman().setNodeId(tempPacman.getNodeId());
+        state.getPacman().setPreviousNodeId(tempPacman.getNodeId());
+        state.getPacman().setDirection(tempPacman.getDirection());
+        state.setPacmanSpawnNode(tempPacman.getNodeId());
+
+        Set<Integer> newBigCoins = worldFactory.createBigCoins(tempPacman.getNodeId());
+        Set<Integer> newCoins = worldFactory.createCoins(tempPacman.getNodeId(), newBigCoins);
+
+        state.resetLives();
+        state.replaceItems(newCoins, newBigCoins);
+
         List<Ghost> newGhosts = worldFactory.createCustomGhosts(ghostConfigs);
         state.getGhosts().clear();
         state.getGhosts().addAll(newGhosts);
-        state.respawnPacman();
-        initializeRecording(mazeID);
+
+        state.clearPacmanTrail();
+        state.recordPacmanTrail(tempPacman.getNodeId());
+        initializeRecording(randomSeed, width, height);
     }
 
     public void startComparison(String replayPath, List<GhostConfig> configs) throws IOException {
@@ -342,4 +505,11 @@ public class GameEngine {
     public float getPacmanMoveInterval() {
         return moveInterval;
     }
+    public boolean isWin(){
+        return state.isWin();
+    }
+
+    public List<Integer> getValidMoves(int nodeId) {
+        return state.getMazeMap().getNeighbors(nodeId);
+           }
 }

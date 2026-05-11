@@ -1,7 +1,8 @@
 package com.pacman.engine;
-import com.pacman.engine.ai.AiRegistry;
-import com.pacman.engine.ai.GhostAI;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.core.GhostAI;
 import com.pacman.engine.entities.Ghost;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Pacman;
 import com.pacman.engine.model.Direction;
 import com.pacman.engine.model.GhostConfig;
@@ -10,12 +11,16 @@ import com.pacman.engine.model.MazeMap;
 import java.util.*;
 
 public class WorldFactory {
+
+
         private final MazeMap map;
         private final AiRegistry aiRegistry;
+        private final PacmanAIRegistry pacmanAiRegistry;
 
         public WorldFactory(MazeMap map, AiRegistry aiReg) {
             this.map = map;
             this.aiRegistry=aiReg;
+            this.pacmanAiRegistry = new PacmanAIRegistry();
         }
 
         public Pacman createPacman() {
@@ -23,12 +28,19 @@ public class WorldFactory {
             return new Pacman(startNode, Direction.LEFT);
         }
 
+        public Pacman createAIPacman(String aiType){
+            int startNode = findPacmanSpawnBelowGhostHouse();
+            Pacman pacman = new Pacman(startNode, Direction.LEFT);
+            pacman.setPacmanAI(pacmanAiRegistry.createAI(aiType));
+            return pacman;
+        }
+
         public List<Ghost> createGhosts() {
             List<GhostConfig> defaults = Arrays.asList(
-                    new GhostConfig("Blue", "Random"),
-                    new GhostConfig("Pink", "Random"),
-                    new GhostConfig("Green", "Random"),
-                    new GhostConfig("White", "Random")
+                    new GhostConfig("Blue", "RANDOM"),
+                    new GhostConfig("Pink", "RANDOM"),
+                    new GhostConfig("Green", "RANDOM"),
+                    new GhostConfig("White", "RANDOM")
             );
             return createCustomGhosts(defaults);
         }
@@ -67,7 +79,7 @@ public class WorldFactory {
                     if (map.isValidNode(right)) return right;
                 }
             }
-            throw new IllegalStateException("Kein Pacman Spawn gefunden.");
+            throw new IllegalStateException("No Pacman spawn found.");
         }
 
         private int findGhostHouseExit() {
@@ -77,7 +89,7 @@ public class WorldFactory {
                 int node = map.getNodeId(row, centerCol);
                 if (map.isValidNode(node)) return node;
             }
-            throw new IllegalStateException("Kein Ghost House Exit gefunden.");
+            throw new IllegalStateException("No Ghost house exit found");
         }
 
         private List<Integer> findGhostSpawnNodes(int centerRow, int centerCol) {
@@ -131,11 +143,19 @@ public class WorldFactory {
                 GhostConfig config = configs.get(i);
                 int startNode = spawnNodes.get(i % spawnNodes.size());
                 GhostAI ai = aiRegistry.createAI(config.getAiType());
-                Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP);
+                Ghost ghost = new Ghost(config.getColor(), startNode, Direction.UP, config);
                 ghost.setAI(ai);
                 ghost.setForcedExitPath(buildForcedExitPath(startNode, exitNode));
                 ghosts.add(ghost);
             }
             return ghosts;
+        }
+
+        public int getWidth(){
+            return map.getWidth();
+        }
+
+        public int getHeight(){
+            return map.getHeight();
         }
     }

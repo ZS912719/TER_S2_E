@@ -1,5 +1,7 @@
 package com.pacman.engine.replay;
 
+import com.pacman.engine.handlers.APIHandler;
+import com.pacman.engine.model.MazeMap;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -13,7 +15,13 @@ import java.util.Map;
 @Jacksonized
 @AllArgsConstructor(access = AccessLevel.PUBLIC)
 public class ReplayMetadata {
-    String mazeFile;
     int ghostCount;
+    int width,height;
+    long seed;
     Map<String, String> ghostAIs;
+
+    public MazeMap getMazeFile(){
+        APIHandler apih= new APIHandler();
+        return apih.getMaze(width,height,seed);
+    }
 }

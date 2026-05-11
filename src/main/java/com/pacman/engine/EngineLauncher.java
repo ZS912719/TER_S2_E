@@ -2,36 +2,55 @@ package com.pacman.engine;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.pacman.GUI.GameRenderer;
-import com.pacman.engine.ai.AiRegistry;
+import com.pacman.engine.ai.core.AiRegistry;
+import com.pacman.engine.ai.pacman.PacmanAIRegistry;
 import com.pacman.engine.entities.Ghost;
 import com.pacman.engine.entities.Pacman;
+import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.handlers.PickupHandler;
+import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.JSONReplayRepository;
 import com.pacman.engine.replay.ReplayRepository;
-import com.pacman.generator.Maze;
-import com.pacman.generator.MazeGenerator;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 public class EngineLauncher {
 
-    public static void main(String[] args) {
-        MazeGenerator generator = new MazeGenerator(new Maze(14,15),42);
-        MazeMap mazeMap = MazeMap.fromGenerator(generator);
-        AiRegistry aiRegistry= new AiRegistry();
+    public static void main(String[] args) throws JsonProcessingException {
 
+        long randomSeed=(long) (Math.random() * 1000000);
+        int width=29;
+        int height=31;
+
+
+        APIHandler apiHandler= new APIHandler();
+
+        MazeMap mazeMap = apiHandler.createNewMaze(width,height,randomSeed);
+
+
+        AiRegistry aiRegistry= new AiRegistry();
+        PacmanAIRegistry pacmanAIRegistry = new PacmanAIRegistry();
 
         WorldFactory factory= new WorldFactory(mazeMap,aiRegistry);
 
         Pacman pacman = factory.createPacman();
-        List<Ghost> ghosts = factory.createGhosts();
+
+        List<GhostConfig> defaultGhostConfigs = Arrays.asList(
+                new GhostConfig("Blue", "RANDOM"),
+                new GhostConfig("Pink", "RANDOM"),
+                new GhostConfig("Green", "RANDOM"),
+                new GhostConfig("White", "RANDOM")
+        );
+        List<Ghost> ghosts = factory.createCustomGhosts(defaultGhostConfigs);
 
         Set<Integer> bigCoins = new HashSet<>(factory.createBigCoins(pacman.getNodeId()));
         Set<Integer> coins = new HashSet<>(factory.createCoins(pacman.getNodeId(), bigCoins));
@@ -40,8 +59,12 @@ public class EngineLauncher {
         gameState.recordPacmanTrail(pacman.getNodeId());
 
         ReplayRepository replayRepository = new JSONReplayRepository();
-        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry);
+        GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry, apiHandler);
+        gameEngine.setLastGhostConfig(defaultGhostConfigs);
+        gameEngine.setLastWidth(width);
+        gameEngine.setLastHeight(height);
         GameController gameController = new GameController(gameEngine);
+        gameController.clearAI();
 
         String mazeId = "maze_" + System.currentTimeMillis();
         try {
@@ -49,7 +72,7 @@ public class EngineLauncher {
         } catch (IOException e) {
             e.printStackTrace();
         }
-        gameEngine.initializeRecording(mazeId);
+        gameEngine.initializeRecording(randomSeed,width,height);
 
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("Pac-Man Group E");
@@ -57,7 +80,7 @@ public class EngineLauncher {
         config.setForegroundFPS(60);
 
         new Lwjgl3Application(
-                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository),
+                new GameRenderer(mazeMap, gameState, gameEngine, gameController,replayRepository,aiRegistry,pacmanAIRegistry),
                 config
         );
     }
