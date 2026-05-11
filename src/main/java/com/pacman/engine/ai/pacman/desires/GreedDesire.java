@@ -21,7 +21,7 @@ public class GreedDesire implements Desire {
         if (newState != null) {
             if (newState.remainingBigCoins() < oldState.remainingBigCoins()) {
                 reward += 50.0; 
-                System.out.println("[EVENT] Pacman ate a BIG COIN! Massive strategic reward applied.");
+                // System.out.println("[EVENT] Pacman ate a BIG COIN! Massive strategic reward applied.");
             }
             else if (newState.remainingCoins() < oldState.remainingCoins()) {
                 reward += 20.0; 

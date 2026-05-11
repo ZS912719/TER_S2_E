@@ -238,7 +238,6 @@ public class TacticalAI implements PacmanAI {
         this.previousAction = null;
         this.fleeCooldown = 0;
 
-        this.qPolicy.decayEpsilon();
         this.episodeOver = true; 
         System.out.printf("[TacticalAI] Episode Terminated (Death). Epsilon: %.4f%n", qPolicy.getEpsilon());
         System.out.println("[TacticalAI] AI memory cleared due to respawn. Ready for new episode.");
@@ -253,6 +252,7 @@ public class TacticalAI implements PacmanAI {
         this.previousAction = null;
         this.fleeCooldown = 0;
         this.cumulativeReward = 0;
+        this.qPolicy.decayEpsilon();
     }
     
 }

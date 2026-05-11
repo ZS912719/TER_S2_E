@@ -65,5 +65,9 @@ public class Pacman extends Entity {
         this.direction = Direction.LEFT;
         this.powered = false;
         trackedTrail.clear();
+
+        if (this.pacmanAI != null) {
+            this.pacmanAI.onRespawn();
+        }
     }
 }

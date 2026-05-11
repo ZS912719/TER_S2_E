@@ -6,12 +6,6 @@ import com.pacman.engine.model.Direction;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
-import java.io.IOException;
 import java.io.Serializable;
 import java.util.HashMap;
 import java.util.List;
@@ -102,43 +96,4 @@ public class QTable implements Serializable {
         }
         return bestAction;
     }
-
-    // /**
-    //  * Serializes and saves the current Q-Table knowledge base to disk.
-    //  * 
-    //  * @param filepath File path to save, e.g., "qtable_knowledge.dat"
-    //  */
-    // public void saveKnowledge(String filepath) {
-    //     try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filepath))) {
-    //         oos.writeObject(this.table);
-    //         System.out.println("[TacticalAI] Q-Table successfully saved to: " + filepath);
-    //     } catch (IOException e) {
-    //         System.err.println("[TacticalAI] Failed to save Q-Table: " + e.getMessage());
-    //         e.printStackTrace();
-    //     }
-    // }
-
-    // /**
-    //  * Loads historical Q-Table knowledge base from disk.
-    //  * 
-    //  * @param filepath File path to load from
-    //  */
-    // @SuppressWarnings("unchecked")
-    // public void loadKnowledge(String filepath) {
-    //     File file = new File(filepath);
-    //     if (!file.exists()) {
-    //         System.out.println("[TacticalAI] No existing knowledge base found at " + filepath + ". Starting fresh.");
-    //         return;
-    //     }
-    //     try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
-    //         Map<DesireType, Map<QState, Map<Direction, Double>>> loadedTable = 
-    //                 (Map<DesireType, Map<QState, Map<Direction, Double>>>) ois.readObject();
-    //         this.table.clear();
-    //         this.table.putAll(loadedTable);
-    //         System.out.println("[TacticalAI] Q-Table loaded successfully. Ready to hunt!");
-    //     } catch (IOException | ClassNotFoundException e) {
-    //         System.err.println("[TacticalAI] Failed to load Q-Table: " + e.getMessage());
-    //         e.printStackTrace();
-    //     }
-    // }
 }
