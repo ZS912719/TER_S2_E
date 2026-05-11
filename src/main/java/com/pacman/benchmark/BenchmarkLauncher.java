@@ -30,21 +30,26 @@ public class BenchmarkLauncher {
 
     public static void main(String[] args) throws IOException {
         long seed = 123456L;
-        int repetitions = 10;
-        int[] mazeWidths = {29, 39, 49};
-        int[] mazeHeights = {31, 41, 51};
+        // Reduced repetitions for a much faster benchmark
+        int repetitions = 1;
+        // Reduced to a small and large maze size to save time
+        int[] mazeWidths = {29, 49};
+        int[] mazeHeights = {31, 51};
         int[] teamSizes = {1, 2, 4};
         String[] ghostColors = {"Blue", "Pink", "Green", "White"};
         AiRegistry aiRegistry = new AiRegistry();
         List<String> availableGhostAIs = new ArrayList<>(aiRegistry.getAvailableAIs());
         PacmanAIRegistry pacmanAIRegistry = new PacmanAIRegistry();
-        Set<String> availablePacmanAIs = pacmanAIRegistry.getAvailableAIs();
+        // Focus only on the advanced Pac-Man AIs
+        Set<String> availablePacmanAIs = pacmanAIRegistry.getAvailableAIs().stream()
+                .filter(ai -> !ai.equals("Human") && !ai.equals("Baseline") && !ai.equals("Random"))
+                .collect(Collectors.toSet());
 
         try (PrintWriter writer = new PrintWriter(new FileWriter(FIND_POINT_CSV_PATH))) {
             writer.println("MazeWidth,MazeHeight,Seed,Repetition,TeamSize,GhostAIs,BenchmarkType,FirstGhostTicks,AllGhostsTicks");
         }
         try (PrintWriter writer = new PrintWriter(new FileWriter(CATCH_PACMAN_CSV_PATH))) {
-            writer.println("MazeWidth,MazeHeight,Seed,Repetition,TeamSize,GhostAIs,PacmanAI,BenchmarkType,TicksToCatch,CoinsCollected,GhostsEaten,PacmanMapCoveragePercentage,GhostMapCoveragePercentage,AvgInterGhostDistance");
+            writer.println("MazeWidth,MazeHeight,Seed,Repetition,TeamSize,GhostAIs,PacmanAI,BenchmarkType,TicksToCatch,CoinsCollected,GhostsEaten,PowerPelletsEaten,ScorePerTick,PowerPelletEffectiveness,NearMisses,PacmanCorneredTime,AvgDistToClosestGhost,TimeToFirstPacmanSighting,TimeToFirstPowerPellet,PacmanMapCoveragePercentage,GhostMapCoveragePercentage,AvgInterGhostDistance");
         }
 
         for (int width : mazeWidths) {
@@ -82,9 +87,10 @@ public class BenchmarkLauncher {
 
         // 2. Curated Heterogeneous Teams (only for size 4)
         if (teamSize == 4) {
-            combinations.add(Arrays.asList("SIMPLE_HUNTER", "SIMPLE_HUNTER", "SOCIAL", "RANDOM"));
-            combinations.add(Arrays.asList("CARTOGRAPHER", "CARTOGRAPHER", "SIMPLE_HUNTER", "SIMPLE_HUNTER"));
-            combinations.add(Arrays.asList("SWARM", "SWARM", "SWARM", "RANDOM"));
+            combinations.add(Arrays.asList("NEURAL_AMBUSHER", "NEURAL_AMBUSHER", "CARTOGRAPHER", "CARTOGRAPHER"));
+            combinations.add(Arrays.asList("NEURAL_AMBUSHER", "NEURAL_AMBUSHER", "CARTOGRAPHER", "SIMPLE_HUNTER"));
+            combinations.add(Arrays.asList("NEURAL_AMBUSHER", "SWARM", "SIMPLE_HUNTER", "CARTOGRAPHER"));
+            combinations.add(Arrays.asList("SWARM","SWARM","SWARM","CARTOGRAPHER"));
         }
         
         // Remove duplicates
@@ -160,7 +166,52 @@ public class BenchmarkLauncher {
         List<Ghost> ghosts = gameState.getGhosts();
         int numGhosts = ghosts.size();
 
+        // Declarations for new metrics
+        int nearMissesCount = 0;
+        int pacmanCorneredCount = 0;
+        double totalClosestGhostDistance = 0;
+        int closestGhostDistanceCalculationsCount = 0;
+        int timeToFirstPacmanSighting = -1;
+        int firstPowerPelletEatenTick = -1;
+
         while (!isPacmanCaught(gameState) && ticks < maxTicks) {
+            // New Metrics Collection
+            int pacmanNode = gameState.getPacman().getNodeId();
+            List<Integer> pacmanValidMoves = gameEngine.getValidMoves(pacmanNode);
+
+            // Near Misses
+            if (isNearMiss(pacmanNode, ghosts, gameState.getMazeMap())) {
+                nearMissesCount++;
+            }
+
+            // Pac-Man Cornered Time
+            if (pacmanValidMoves.size() <= 1) { // 0 or 1 valid moves means cornered or dead-end
+                pacmanCorneredCount++;
+            }
+
+            // Average Distance to Closest Ghost
+            Optional<Ghost> closestGhost = ghosts.stream()
+                .min(Comparator.comparingInt(g -> manhattanDistance(pacmanNode, g.getNodeId(), gameState.getMazeMap())));
+            if (closestGhost.isPresent()) {
+                totalClosestGhostDistance += manhattanDistance(pacmanNode, closestGhost.get().getNodeId(), gameState.getMazeMap());
+                closestGhostDistanceCalculationsCount++;
+            }
+
+            // Time to First Pac-Man Sighting (by any ghost)
+            if (timeToFirstPacmanSighting == -1) {
+                for (Ghost ghost : ghosts) {
+                    if (isPacmanVisibleToGhost(pacmanNode, ghost.getNodeId(), gameState.getMazeMap())) {
+                        timeToFirstPacmanSighting = ticks;
+                        break;
+                    }
+                }
+            }
+
+            // Time to First Power Pellet Eaten
+            if (firstPowerPelletEatenTick == -1 && gameState.getPowerPelletsEatenCount() > 0) {
+                firstPowerPelletEatenTick = ticks;
+            }
+
             Direction nextDir = pacmanAI.getNextDirection(gameState.getPacman(), gameState);
             if (nextDir != null) {
                 gameEngine.movePacman(nextDir);
@@ -192,12 +243,64 @@ public class BenchmarkLauncher {
         int ticksToCatch = isPacmanCaught(gameState) ? ticks : -1;
         int coinsCollected = gameState.getCollectedCoinsCount();
         int ghostsEaten = gameState.getGhostsEatenCount();
+        int powerPelletsEaten = gameState.getPowerPelletsEatenCount();
         int totalNavigableNodes = gameState.getMazeMap().getNavigationGraph().keySet().size();
+
+        // New Metrics Calculations
+        double scorePerTick = (ticks > 0) ? (double)(coinsCollected * 10 + ghostsEaten * 200) / ticks : 0;
+        double powerPelletEffectiveness = (powerPelletsEaten > 0) ? (double)ghostsEaten / powerPelletsEaten : 0;
+        int nearMisses = nearMissesCount;
+        int pacmanCorneredTime = pacmanCorneredCount;
+        double avgDistToClosestGhost = (closestGhostDistanceCalculationsCount > 0) ? totalClosestGhostDistance / closestGhostDistanceCalculationsCount : -1;
+        // timeToFirstPacmanSighting is already set
+
+        // Existing Metrics
         double pacmanMapCoveragePercentage = totalNavigableNodes > 0 ? (double) gameState.getVisitedNodesByPacman().size() / totalNavigableNodes * 100 : 0;
         double ghostMapCoveragePercentage = totalNavigableNodes > 0 ? (double) gameState.getVisitedNodesByGhosts().size() / totalNavigableNodes * 100 : 0;
         double avgInterGhostDistance = (distanceCalculationsCount > 0) ? totalDistanceSum / distanceCalculationsCount : -1;
 
-        logCatchPacmanResult(width, height, seed, repetition, ghostConfigs, pacmanAI, ticksToCatch, coinsCollected, ghostsEaten, pacmanMapCoveragePercentage, ghostMapCoveragePercentage, avgInterGhostDistance);
+        logCatchPacmanResult(width, height, seed, repetition, ghostConfigs, pacmanAI, ticksToCatch, coinsCollected, ghostsEaten, powerPelletsEaten, scorePerTick, powerPelletEffectiveness, nearMisses, pacmanCorneredTime, avgDistToClosestGhost, timeToFirstPacmanSighting, firstPowerPelletEatenTick, pacmanMapCoveragePercentage, ghostMapCoveragePercentage, avgInterGhostDistance);
+    }
+
+    private static boolean isNearMiss(int pacmanNode, List<Ghost> ghosts, MazeMap maze) {
+        for (Ghost ghost : ghosts) {
+            if (manhattanDistance(pacmanNode, ghost.getNodeId(), maze) == 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isPacmanVisibleToGhost(int pacmanNode, int ghostNode, MazeMap maze) {
+        // This is a simplified line-of-sight check.
+        int pacmanRow = maze.getRow(pacmanNode);
+        int pacmanCol = maze.getCol(pacmanNode);
+        int ghostRow = maze.getRow(ghostNode);
+        int ghostCol = maze.getCol(ghostNode);
+
+        // Same row
+        if (pacmanRow == ghostRow) {
+            int startCol = Math.min(pacmanCol, ghostCol);
+            int endCol = Math.max(pacmanCol, ghostCol);
+            for (int col = startCol + 1; col < endCol; col++) {
+                if (!maze.isNavigable(pacmanRow * maze.getWidth() + col)) {
+                    return false; // Wall in between
+                }
+            }
+            return true;
+        }
+        // Same column
+        if (pacmanCol == ghostCol) {
+            int startRow = Math.min(pacmanRow, ghostRow);
+            int endRow = Math.max(pacmanRow, ghostRow);
+            for (int row = startRow + 1; row < endRow; row++) {
+                if (!maze.isNavigable(row * maze.getWidth() + pacmanCol)) {
+                    return false; // Wall in between
+                }
+            }
+            return true;
+        }
+        return false;
     }
 
     private static boolean isPacmanCaught(GameState gameState) {
@@ -226,11 +329,11 @@ public class BenchmarkLauncher {
         }
     }
 
-    private static void logCatchPacmanResult(int width, int height, long seed, int repetition, List<GhostConfig> ghostConfigs, PacmanAI pacmanAI, int ticksToCatch, int coinsCollected, int ghostsEaten, double pacmanMapCoverage, double ghostMapCoverage, double avgGhostDist) {
+    private static void logCatchPacmanResult(int width, int height, long seed, int repetition, List<GhostConfig> ghostConfigs, PacmanAI pacmanAI, int ticksToCatch, int coinsCollected, int ghostsEaten, int powerPelletsEaten, double scorePerTick, double powerPelletEffectiveness, int nearMisses, int pacmanCorneredTime, double avgDistToClosestGhost, int timeToFirstPacmanSighting, int timeToFirstPowerPellet, double pacmanMapCoverage, double ghostMapCoverage, double avgGhostDist) {
         try (PrintWriter writer = new PrintWriter(new FileWriter(CATCH_PACMAN_CSV_PATH, true))) {
             String ghostAIs = ghostConfigs.stream().map(GhostConfig::getAiType).collect(Collectors.joining(";"));
             String pacmanAIType = pacmanAI.getClass().getSimpleName();
-            writer.println(String.format(Locale.US, "%d,%d,%d,%d,%d,%s,%s,%s,%d,%d,%d,%.2f,%.2f,%.2f", width, height, seed, repetition, ghostConfigs.size(), ghostAIs, pacmanAIType, "CatchPacman", ticksToCatch, coinsCollected, ghostsEaten, pacmanMapCoverage, ghostMapCoverage, avgGhostDist));
+            writer.println(String.format(Locale.US, "%d,%d,%d,%d,%d,%s,%s,%s,%d,%d,%d,%d,%.2f,%.2f,%d,%d,%.2f,%d,%d,%.2f,%.2f,%.2f", width, height, seed, repetition, ghostConfigs.size(), ghostAIs, pacmanAIType, "CatchPacman", ticksToCatch, coinsCollected, ghostsEaten, powerPelletsEaten, scorePerTick, powerPelletEffectiveness, nearMisses, pacmanCorneredTime, avgDistToClosestGhost, timeToFirstPacmanSighting, timeToFirstPowerPellet, pacmanMapCoverage, ghostMapCoverage, avgGhostDist));
         } catch (IOException e) {
             e.printStackTrace();
         }

@@ -14,6 +14,7 @@ import com.pacman.GUI.assets.AssetManager;
 import com.pacman.GUI.components.ActorRenderer;
 import com.pacman.GUI.components.ItemRenderer;
 import com.pacman.GUI.components.WorldRenderer;
+import com.pacman.GUI.ui.GameOverMenu;
 import com.pacman.GUI.ui.ReplayMenu;
 import com.pacman.engine.*;
 import com.pacman.engine.ai.core.AiRegistry;
@@ -32,7 +33,6 @@ public class GameRenderer extends ApplicationAdapter {
     private ItemRenderer itemRenderer;
     private ActorRenderer actorRenderer;
 
-    private final MazeMap mazeMap;
     private final GameState gameState;
     private final GameEngine gameEngine;
     private final GameController controller;
@@ -41,11 +41,15 @@ public class GameRenderer extends ApplicationAdapter {
     private final AiRegistry aiRegistry;
     private final PacmanAIRegistry pacmanAIRegistry;
 
-
+    private MazeMap lastMazeMap;
     private Stage uiStage;
+    private GameOverMenu gameOverMenu;
+    private ReplayMenu replayMenu;
+
+    private int lastMazeWidth = 0;
+    private int lastMazeHeight = 0;
 
     public GameRenderer(MazeMap mazeMap, GameState gameState, GameEngine gameEngine, GameController controller, ReplayRepository repo, AiRegistry aiRegistry, PacmanAIRegistry pacmanAIRegistry) {
-        this.mazeMap = mazeMap;
         this.gameState = gameState;
         this.gameEngine = gameEngine;
         this.controller = controller;
@@ -62,7 +66,8 @@ public class GameRenderer extends ApplicationAdapter {
         uiStage = new Stage(new ScreenViewport());
         Skin skin = new Skin(Gdx.files.internal("assets/ui/uiskin.json"));
 
-        ReplayMenu replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository, aiRegistry, pacmanAIRegistry, controller);
+        replayMenu = new ReplayMenu(uiStage, skin, gameEngine, replayRepository, aiRegistry, pacmanAIRegistry, controller);
+        gameOverMenu = new GameOverMenu(uiStage, skin, gameEngine);
         controller.setReplayMenu(replayMenu);
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(uiStage);
@@ -70,12 +75,11 @@ public class GameRenderer extends ApplicationAdapter {
         Gdx.input.setInputProcessor(multiplexer);
 
         assets = new AssetManager();
-        mapRenderer = new WorldRenderer(mazeMap, assets);
-        itemRenderer = new ItemRenderer(gameState, mazeMap, assets);
-        actorRenderer = new ActorRenderer(assets, mazeMap);
+        mapRenderer = new WorldRenderer(gameState.getMazeMap(), assets);
+        itemRenderer = new ItemRenderer(gameState, gameState.getMazeMap(), assets);
+        actorRenderer = new ActorRenderer(assets, gameState.getMazeMap());
         shapeRenderer = new com.badlogic.gdx.graphics.glutils.ShapeRenderer();
 
-        setupCamera();
         stateTime = 0f;
     }
 
@@ -84,12 +88,18 @@ public class GameRenderer extends ApplicationAdapter {
         float delta = Gdx.graphics.getDeltaTime();
         stateTime += delta;
 
-       if(!gameEngine.isGameOver()){
-           controller.update(delta);
-           gameEngine.update(delta);
-       }
+        handleMazeAndCameraUpdate();
 
-        mapRenderer.updateMaze(gameState.getMazeMap());
+        boolean isPaused = replayMenu.isVisible() || gameOverMenu.isVisible();
+
+        if (!isPaused) {
+            if (gameEngine.isGameOver()) {
+                gameOverMenu.toggle();
+            } else {
+                controller.update(delta);
+                gameEngine.update(delta);
+            }
+        }
 
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -105,16 +115,56 @@ public class GameRenderer extends ApplicationAdapter {
         batch.end();
 
         drawHud();
-        uiStage.act();
+        uiStage.act(delta);
         uiStage.draw();
 
     }
 
+    private void handleMazeAndCameraUpdate() {
+        MazeMap currentMaze = gameState.getMazeMap();
 
-    private void setupCamera(){
-        float width = mazeMap.getWidth() * 128f;
-        float height = mazeMap.getHeight() * 128f;
-        camera.setToOrtho(false, width, height);
+        if (currentMaze != lastMazeMap || currentMaze.getWidth() != lastMazeWidth || currentMaze.getHeight() != lastMazeHeight) {
+            lastMazeMap = currentMaze;
+            lastMazeWidth = currentMaze.getWidth();
+            lastMazeHeight = currentMaze.getHeight();
+
+            setupCamera(currentMaze);
+
+            mapRenderer = new WorldRenderer(currentMaze, assets);
+            itemRenderer = new ItemRenderer(gameState, currentMaze, assets);
+            actorRenderer = new ActorRenderer(assets, currentMaze);
+
+            uiStage.setKeyboardFocus(null);
+        }
+    }
+
+
+    private void setupCamera(MazeMap mazeMap) {
+        float screenWidth = Gdx.graphics.getWidth();
+        float screenHeight = Gdx.graphics.getHeight();
+        float worldWidth = mazeMap.getWidth() * 128f;
+        float worldHeight = mazeMap.getHeight() * 128f;
+
+        float screenAspect = screenWidth / screenHeight;
+        float worldAspect = worldWidth / worldHeight;
+
+        float viewportWidth;
+        float viewportHeight;
+
+        if (screenAspect >= worldAspect) {
+            // fit height
+            viewportHeight = worldHeight;
+            viewportWidth = worldHeight * screenAspect;
+        } else {
+            // fit width
+            viewportWidth = worldWidth;
+            viewportHeight = worldWidth / screenAspect;
+        }
+
+        camera.setToOrtho(false, viewportWidth, viewportHeight);
+
+        // center camera
+        camera.position.set(worldWidth / 2f, worldHeight / 2f, 0);
         camera.update();
     }
 
@@ -126,8 +176,8 @@ public class GameRenderer extends ApplicationAdapter {
 
         float margin = 5f;
         shapeRenderer.rect(margin, margin,
-                mazeMap.getWidth() * 128f - margin * 2,
-                mazeMap.getHeight() * 128f - margin * 2);
+                gameState.getMazeMap().getWidth() * 128f - margin * 2,
+                gameState.getMazeMap().getHeight() * 128f - margin * 2);
         shapeRenderer.end();
         com.badlogic.gdx.Gdx.gl.glLineWidth(1f);
     }
@@ -140,8 +190,8 @@ public class GameRenderer extends ApplicationAdapter {
     }
 
     private void drawHud() {
+        batch.getProjectionMatrix().setToOrtho2D(0, 0, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         batch.begin();
-
         if (gameEngine.isComparativeMode()) {
             assets.getFont().draw(batch, "Steps: " + gameEngine.getComparisonSteps(), 20, Gdx.graphics.getHeight() - 20);
             if (gameEngine.isComparisonGameOver()) {
@@ -150,9 +200,6 @@ public class GameRenderer extends ApplicationAdapter {
         } else {
             assets.getFont().draw(batch, "Score: " + gameState.getCollectedCoinsCount(), 20, Gdx.graphics.getHeight() - 20);
             assets.getFont().draw(batch, "Lives: " + gameState.getLives(), 20, Gdx.graphics.getHeight() - 40);
-            if (gameEngine.isGameOver()) {
-                drawGameOverScreen(batch);
-            }
         }
         batch.end();
         if (gameEngine.isReplaying()) {
@@ -167,11 +214,12 @@ public class GameRenderer extends ApplicationAdapter {
                assets.getFont().getData().setScale(1f);
     }
 
-    private void drawGameOverScreen(SpriteBatch batch) {
-        assets.getFont().getData().setScale(3f);
-              String message = gameEngine.isWin() ? "YOU WIN!" : "GAME OVER";
-                GlyphLayout layout = new GlyphLayout(assets.getFont(), message);
-                assets.getFont().draw(batch, layout, Gdx.graphics.getWidth() / 2f - layout.width / 2, Gdx.graphics.getHeight() / 2f);
-                assets.getFont().getData().setScale(1f);
-            }
+    @Override
+    public void resize(int width, int height) {
+        uiStage.getViewport().update(width, height, true);
+
+        if (gameState != null && gameState.getMazeMap() != null) {
+            setupCamera(gameState.getMazeMap());
+        }
+    }
 }

@@ -72,6 +72,12 @@ public class GameEngine {
     private final Set<Integer> visitedNodesByGhosts = new HashSet<>();
     @Getter
     private boolean gameOver=false;
+    @Getter @Setter
+    private List<GhostConfig> lastGhostConfig;
+    @Getter @Setter
+    private int lastWidth;
+    @Getter @Setter
+    private int lastHeight;
 
     public GameEngine(GameState state, CollisionHandler colHandler, PickupHandler pickHandler, ReplayRepository repo, WorldFactory wF, AiRegistry aireg, APIHandler apih) {
         this.state = state;
@@ -441,12 +447,13 @@ public class GameEngine {
         }
     }
 
-    public void startNewCustomGame(List<GhostConfig> ghostConfigs) throws JsonProcessingException {
+    public void startNewCustomGame(List<GhostConfig> ghostConfigs, int width, int height) throws JsonProcessingException {
         this.isReplaying = false;
         this.gameOver=false;
+        this.lastGhostConfig = ghostConfigs;
+        this.lastWidth = width;
+        this.lastHeight = height;
         int randomSeed=(int) (Math.random() * 1000000);
-        int width =worldFactory.getWidth();
-        int height = worldFactory.getHeight();
         MazeMap newMaze = apiHandler.createNewMaze(width, height, randomSeed);
         state.setMazeMap(newMaze);
         this.worldFactory = new WorldFactory(newMaze,aiRegistry);
@@ -501,4 +508,8 @@ public class GameEngine {
     public boolean isWin(){
         return state.isWin();
     }
+
+    public List<Integer> getValidMoves(int nodeId) {
+        return state.getMazeMap().getNeighbors(nodeId);
+           }
 }

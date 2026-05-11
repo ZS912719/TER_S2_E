@@ -6,6 +6,7 @@ public class PickupHandler {
     public void handle(int nodeId, GameState state) {
         if (state.hasBigCoin(nodeId)) {
             state.collectBigCoin(nodeId);
+            state.incrementPowerPellets();
             return;
         }
 

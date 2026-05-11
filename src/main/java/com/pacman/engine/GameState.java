@@ -22,7 +22,8 @@ public class GameState {
 
     @Getter
     private int lives = 3;
-
+@Getter
+private int powerPelletsEatenCount;
     private final Set<Integer> coins;
     private final Set<Integer> bigCoins;
     @Getter
@@ -179,4 +180,6 @@ public class GameState {
     public void resetLives(){
         this.lives = 3;
     }
+
+    public  void incrementPowerPellets(){powerPelletsEatenCount++;}
 }

@@ -1,6 +1,7 @@
 // path/to/com/pacman/gui/ui/ReplayMenu.java
 package com.pacman.GUI.ui;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.*;
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
@@ -109,6 +110,18 @@ public class ReplayMenu {
 
         table.add(new Label("CUSTOM GAME SETUP", skin)).colspan(2).pad(20).row();
 
+        final Label errorLabel = new Label("", skin);
+        errorLabel.setColor(Color.RED);
+        table.add(errorLabel).colspan(2).row();
+
+        table.add(new Label("Maze Width:", skin));
+        final TextField widthField = new TextField("29", skin);
+        table.add(widthField).row();
+
+        table.add(new Label("Maze Height:", skin));
+        final TextField heightField = new TextField("31", skin);
+        table.add(heightField).row();
+
         table.add(new Label("Pac-Man AI:",skin));
         final SelectBox<String> pacmanAiSelect = new SelectBox<>(skin);
         List<String> pacmanAIs = Stream.concat(Stream.of("Human"), pacmanAIRegistry.getAvailableAIs().stream()).collect(Collectors.toList());
@@ -152,6 +165,21 @@ public class ReplayMenu {
         startBtn.addListener(new ChangeListener() {
             @Override
             public void changed(ChangeEvent event, com.badlogic.gdx.scenes.scene2d.Actor actor) {
+                int width, height;
+                try {
+                    width = Integer.parseInt(widthField.getText());
+                    height = Integer.parseInt(heightField.getText());
+                } catch (NumberFormatException e) {
+                    errorLabel.setText("Width and Height must be numbers.");
+                    return;
+                }
+
+                if (width < 17 || height < 17) {
+                    errorLabel.setText("Width and Height must be at least 17.");
+                    return;
+                }
+                errorLabel.setText("");
+
                 String selectedPacmanAI = pacmanAiSelect.getSelected();
                 if ("Human".equals(selectedPacmanAI)) {
                     controller.setPacmanAI(null);
@@ -168,7 +196,7 @@ public class ReplayMenu {
                     configs.add(new GhostConfig(colors[i], sb.getSelected()));
                 }
                 try {
-                    engine.startNewCustomGame(configs);
+                    engine.startNewCustomGame(configs, width, height);
                 } catch (JsonProcessingException e) {
                     throw new RuntimeException(e);
                 }

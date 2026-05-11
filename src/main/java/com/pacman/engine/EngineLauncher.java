@@ -12,11 +12,13 @@ import com.pacman.engine.handlers.APIHandler;
 import com.pacman.engine.handlers.CollisionHandler;
 import com.pacman.engine.handlers.GameController;
 import com.pacman.engine.handlers.PickupHandler;
+import com.pacman.engine.model.GhostConfig;
 import com.pacman.engine.model.MazeMap;
 import com.pacman.engine.replay.JSONReplayRepository;
 import com.pacman.engine.replay.ReplayRepository;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -42,7 +44,13 @@ public class EngineLauncher {
 
         Pacman pacman = factory.createPacman();
 
-        List<Ghost> ghosts = factory.createGhosts();
+        List<GhostConfig> defaultGhostConfigs = Arrays.asList(
+                new GhostConfig("Blue", "RANDOM"),
+                new GhostConfig("Pink", "RANDOM"),
+                new GhostConfig("Green", "RANDOM"),
+                new GhostConfig("White", "RANDOM")
+        );
+        List<Ghost> ghosts = factory.createCustomGhosts(defaultGhostConfigs);
 
         Set<Integer> bigCoins = new HashSet<>(factory.createBigCoins(pacman.getNodeId()));
         Set<Integer> coins = new HashSet<>(factory.createCoins(pacman.getNodeId(), bigCoins));
@@ -52,6 +60,9 @@ public class EngineLauncher {
 
         ReplayRepository replayRepository = new JSONReplayRepository();
         GameEngine gameEngine = new GameEngine(gameState, new CollisionHandler(), new PickupHandler(), replayRepository, factory,aiRegistry, apiHandler);
+        gameEngine.setLastGhostConfig(defaultGhostConfigs);
+        gameEngine.setLastWidth(width);
+        gameEngine.setLastHeight(height);
         GameController gameController = new GameController(gameEngine);
         gameController.clearAI();
 

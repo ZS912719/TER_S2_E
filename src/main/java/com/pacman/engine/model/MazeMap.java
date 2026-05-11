@@ -8,6 +8,7 @@ import com.pacman.generator.MazeGenerator;
 import com.pacman.generator.Node;
 import lombok.*;
 import lombok.extern.jackson.Jacksonized;
+import java.util.Collections;
 
 import java.util.*;
 
@@ -133,6 +134,8 @@ public class MazeMap {
     public int manhattanDistance(int a, int b) {
         return Math.abs(getRow(a) - getRow(b)) + Math.abs(getCol(a) - getCol(b));
     }
-
+    public boolean isNavigable(int nodeId) {
+               return navigationGraph.containsKey(nodeId);
+           }
 }
 
